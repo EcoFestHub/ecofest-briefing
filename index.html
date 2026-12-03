@@ -898,9 +898,9 @@ function renderPart(me) {
       withQuery ? el('button', { type: 'button', class: 'ghosty', text: t('btn_query'), title: t('query_tip'), onclick: () => { queryFor = a.id; teamFor = null; renderMember(); } }) : '',
     ]);
     const ansDone = !!(a.answer && (a.answer.status === 'done' || a.answer.status === 'team'));
-    if (a.closed && !ansDone) {
+    if (a.doneBy ? !(a.answer && a.answer.status === 'done') : (a.closed && !ansDone)) {
       // The PMs have said enough people have joined: it sits in Done with a thank-you, whatever the member did or didn't do.
-      tail = el('p', { class: 'note', text: t('closed_note') });
+      tail = el('p', { class: 'note', text: a.doneBy ? t('pm_done_note', { who: a.doneBy }) : t('closed_note') });
     } else if (queryFor === a.id && !(a.answer && a.answer.status === 'query')) {
       // Unsure?: two quick choices (one tap sends it), or a few words of their own.
       const go = txt => { queryFor = null; send(a.id, 'query', txt); };
@@ -955,7 +955,7 @@ function renderPart(me) {
     ]);
   });
   // Done asks sit under a "Done" heading and "my team's on it" under "On it" (both leave the deck/list). Can't leaves the list altogether until a PM sends it back.
-  const isTeam = a => !!(a.answer && a.answer.status === 'team');
+  const isTeam = a => !a.doneBy && !!(a.answer && a.answer.status === 'team');
   const isDone = a => !!(a.answer && a.answer.status === 'done') || (a.closed && !isTeam(a));   // closed = the PMs said "that's enough", so it moves to Done even if they never answered
   const openCards = cards.filter((_, i) => !isDone(mine[i]) && !isTeam(mine[i]));
   const teamCards = cards.filter((_, i) => isTeam(mine[i]));
@@ -1238,11 +1238,23 @@ function pmEditCard(x, d, opts) {
       el('div', {}, [el('label', { for: 'link-' + x.id, text: 'Link (optional)' }), fLink]),
       el('div', {}, [el('label', { for: 'lt-' + x.id, text: 'Link label' }), fLinkText]),
     ]),
-    el('div', { class: 'inline' }, [ok, cancel, drop]),
+    el('div', { class: 'inline' }, [ok, opts.ready ? pmDoneBtn(x.id, 'btn ghost') : '', cancel, drop]),
   ]);
 }
 
 const KIND_PM = { individual: 'One person', groupask: 'Ask for group', grouptask: 'Task for group' };
+
+/** "I know this is done": ticks the whole ask done for everyone on it. Offered wherever the PM sees a task. */
+function pmDoneBtn(id, cls, then) {
+  const b = el('button', { class: cls || 'btn', type: 'button', text: '✓ Done', title: 'Tick it done for everyone on it. You can undo this from your Done box.' });
+  b.addEventListener('click', () => {
+    if (busy) return;
+    b.disabled = true; b.textContent = 'Saving…';
+    call('pmDone', [PM_KEY, id, true], r => { delete editing[id]; delete readySet[id]; delete collectors[id]; data = r; if (then) { then(r); return; } renderPm(); toast('Marked done. You can undo it from the Done box.'); },
+      e => { b.disabled = false; b.textContent = '✓ Done'; fail(e); });
+  });
+  return b;
+}
 
 /** A collapsible section. Open/closed is remembered while the page is open. */
 function helpNote(text) {
@@ -1275,7 +1287,9 @@ function pmAskCard(a, d) {
     ? el('div', { class: 'people' }, a.states.map(s => el('div', { class: 'person' }, [
         el('span', { class: 'nm', text: s.name }), chip(s.status),
         s.status !== 'open' && s.byName && s.byName !== s.name ? el('span', { class: 'nt', text: 'by ' + s.byName }) : '',
-        s.note ? el('span', { class: 'nt', text: '“' + s.note + '”' }) : '',
+        s.note && !s.pmTick ? el('span', { class: 'nt', text: '“' + s.note + '”' }) : '',
+        a.states.length > 1 && !a.doneBy && !a.hold && (s.status !== 'done' || s.pmTick) ? el('button', { class: 'switch', type: 'button', text: s.pmTick ? 'Undo' : '✓ Done', 'aria-label': (s.pmTick ? 'Undo the tick for ' : 'Mark done for ') + s.name,
+          onclick: e => { if (busy) return; e.currentTarget.disabled = true; e.currentTarget.textContent = 'Saving…'; call('pmDonePerson', [PM_KEY, a.id, s.scope, !s.pmTick], r => { data = r; renderPm(); toast(s.pmTick ? 'Tick removed.' : 'Marked done for ' + s.name + '.'); }, er => { renderPm(); fail(er); }); } }) : '',
       ])))
     : el('p', { class: 'none', style: 'margin:0', text: 'No one assigned yet.' });
   const doneN = a.states.filter(x => x.status === 'done').length;
@@ -1285,6 +1299,8 @@ function pmAskCard(a, d) {
   const link = a.link ? el('div', { class: 'ask-link' }, [el('a', { href: a.link, target: '_blank', rel: 'noopener', 'aria-label': a.linkText || 'Link', title: a.linkText || 'Link' }, a.linkText ? a.linkText : [L('link', 'Link')])]) : '';
   const acts = [el('button', { class: 'btn ghost', type: 'button', 'aria-label': 'Edit', title: 'Edit', onclick: () => { editing[a.id] = true; renderPm(); } }, [L('pencil', tw('lbl_edit', 'Edit'))])];
   const act = (fn, args, msg) => { if (busy) return; call(fn, [PM_KEY].concat(args), r => { data = r; renderPm(); toast(msg); }); };
+  if (a.doneBy) acts.push(el('button', { class: 'switch', type: 'button', text: 'Not done after all', onclick: () => act('pmDone', [a.id, false], 'Tick removed.') }));
+  else if (a.hold || a.bucket !== 'done') acts.unshift(pmDoneBtn(a.id));
   if (a.hold) {
     acts.push(el('button', { class: 'switch', type: 'button', text: 'Bring it back', onclick: () => act('pmHold', [a.id, 'restore'], 'Back in play.') }));
   } else if (a.bucket === 'snoozed') {
@@ -1304,7 +1320,7 @@ function pmAskCard(a, d) {
   if (a.bucket === 'backlog' && a.canPromote) {
     acts.push(el('button', { class: 'btn', type: 'button', disabled: a.onAgenda, text: a.onAgenda ? 'On the agenda (nudge ' + a.nudges + ')' : 'Put on the next agenda', onclick: () => { if (busy) return; call('pmPromote', [PM_KEY, a.id], r => { data = r; renderPm(); toast('Added to the next agenda as a nudge.'); }); } }));
   }
-  const holdNote = a.hold ? el('span', { class: 'chip hold', text: a.hold === 'dropped' ? 'Dropped' : 'Back burner' }) : a.bucket === 'snoozed' ? el('span', { class: 'chip hold', text: 'Snoozed until ' + a.snoozedUntil }) : '';
+  const holdNote = a.doneBy ? el('span', { class: 'chip done', text: 'Ticked done by ' + a.doneBy }) : a.hold ? el('span', { class: 'chip hold', text: a.hold === 'dropped' ? 'Dropped' : 'Back burner' }) : a.bucket === 'snoozed' ? el('span', { class: 'chip hold', text: 'Snoozed until ' + a.snoozedUntil }) : '';
   return el('div', { class: 'ask k-' + a.kind + (a.nudging ? ' nudging' : '') + (a.watching ? ' watching' : '') + (a.pinned ? ' pinned' : ''), style: wsStyle(a.section) }, [
     el('div', { class: 'flag', title: KIND_PM[a.kind] || a.kind, 'aria-label': KIND_PM[a.kind] || a.kind }, [kindIcon(a.kind)]),
     a.nudging ? el('span', { class: 'tag', text: 'Nudge' }) : '',
@@ -1527,9 +1543,10 @@ function renderPm() {
   if (d.held && d.held.length) {
     const hc = el('section', { class: 'card' }, [el('h2', { text: 'Held back from the meeting (' + d.held.length + ')' }), el('p', { class: 'small', style: 'margin:0', text: 'Notes written on open tasks. If a note means an ask should change, edit the ask below, then tick Checked.' })]);
     d.held.forEach(x => {
+      const dn = x.askId && !x.done ? pmDoneBtn(x.askId, 'btn', () => call('pmClearNote', [PM_KEY, x.id], r => { data = r; renderPm(); toast('Marked done, and the note is checked.'); }, e => { renderPm(); fail(e); })) : '';
       const b = el('button', { class: 'btn ghost', type: 'button', text: 'Checked' });
       b.addEventListener('click', () => { if (busy) return; b.disabled = true; call('pmClearNote', [PM_KEY, x.id], r => { data = r; renderPm(); }, e => { b.disabled = false; fail(e); }); });
-      hc.append(el('div', { class: 'q' }, [el('div', { class: 'small', text: x.meeting + ' meeting · note by ' + x.by + ' · ask for ' + x.forText }), el('div', { text: x.ask }), el('div', { class: 'check', text: x.note }), el('div', { class: 'inline' }, [b])]));
+      hc.append(el('div', { class: 'q' }, [el('div', { class: 'small', text: x.meeting + ' meeting · note by ' + x.by + ' · ask for ' + x.forText }), el('div', { text: x.ask }), el('div', { class: 'check', text: x.note }), el('div', { class: 'inline' }, [dn, b])]));
     });
     kids.push(hc);
   }
@@ -1570,7 +1587,7 @@ function renderPm() {
         el('div', { text: x.ask }),
         el('div', { class: 'note', style: 'margin:0', text: (x.byName || x.scope) + ' says: “' + (x.note || 'Unsure') + '”' }),
         reply,
-        el('div', { class: 'inline' }, [keep, edit, off]),
+        el('div', { class: 'inline' }, [keep, edit, off, pmDoneBtn(x.id, 'btn ghost')]),
       ]));
     });
     kids.push(qc);
@@ -1666,7 +1683,7 @@ function renderPm() {
       cc.append(el('div', { class: 'q' }, [
         el('div', { class: 'small', text: x.source + ' · ' + x.scope + (x.by && x.by !== x.scope ? ' (answered by ' + x.by + ')' : '') }),
         el('div', { text: x.ask }),
-        el('div', { class: 'snooze-row' }, [again, snooze, when].concat(d.backburner ? [burner] : [], [drop])),
+        el('div', { class: 'snooze-row' }, [pmDoneBtn(x.id), again, snooze, when].concat(d.backburner ? [burner] : [], [drop])),
       ]));
     });
     kids.push(cc);
@@ -1862,6 +1879,15 @@ function agLineRow(it) {
     .concat(pm ? [agBtn(it.hidden ? 'Show' : 'Hide', () => { agEdit(it.id, 'hidden', !it.hidden, true); renderAgenda(); }, 'sm'), agMini('×', 'Remove this line', () => agDel(it.id))] : []));
 }
 
+/** PM: tick an open task done from the agenda. It asks first, because undoing it is done from the PM view. */
+function agDoneTask(t) {
+  if (!window.confirm('Mark this task done for everyone on it?\n\n' + t.text + '\n\n(You can undo it in the Done box on your PM view.)')) return;
+  const before = ag.tasks.slice();
+  ag.tasks = ag.tasks.filter(x => x.id !== t.id);
+  ag.done[t.block] = (ag.done[t.block] || 0) + 1;
+  agOp({ t: 'done', askId: t.id }, () => toast('Marked done.'), e => { ag.tasks = before; ag.done[t.block] -= 1; renderAgenda(); toast((e && e.message) || 'Could not mark that done.'); });
+  renderAgenda();
+}
 /* ---- tasks that come from the tracker (read-only) with notes */
 function agHideTask(id, hidden) {
   const t = ag.tasks.find(x => x.id === id);
@@ -1875,10 +1901,11 @@ function agTasksRow(block, label) {
   if (!ts.length) return '';
   const open = !!agTasks[block];
   const rows = [el('button', { type: 'button', class: 'agfold', 'aria-expanded': String(open), onclick: () => { agTasks[block] = !open; renderAgenda(); } },
-    [el('span', { class: 'agpm', 'aria-hidden': 'true', text: open ? '−' : '+' }), el('b', { text: label }), el('span', { class: 'small', text: ' · ' + (all.length - nHid) + (pm && nHid ? ' (+' + nHid + ' hidden)' : '') + ' · from the tracker, read-only' })])];
+    [el('span', { class: 'agpm', 'aria-hidden': 'true', text: open ? '−' : '+' }), el('b', { text: label }), el('span', { class: 'small', text: ' · ' + (all.length - nHid) + (pm && nHid ? ' (+' + nHid + ' hidden)' : '') + (pm && !agRO() ? ' · from the tracker' : ' · from the tracker, read-only') })])];
   if (open) ts.forEach(t => {
     const note = ag.notes[t.id] || '', showNote = agNoteOpen[t.id] || !!note;
     const kids = [el('div', { class: 'agtask' + (t.hidden ? ' agdim' : '') }, [el('span', { class: 'agtasktext' }, [t.text + ' ', el('span', { class: 'small', text: '· ' + t.who })]), t.hidden ? el('span', { class: 'agtag', text: 'hidden in agenda' }) : '', note ? el('span', { class: 'agtag', text: 'note held for PM' }) : '',
+      pm && !agRO() ? agBtn('✓ Done', () => agDoneTask(t), 'sm') : '',
       agRO() ? '' : agBtn(showNote ? 'Hide note' : 'Add note', () => { agNoteOpen[t.id] = !showNote; renderAgenda(); }, 'sm'),
       pm && !agRO() && !ag.sub ? agBtn(t.hidden ? 'Show in agenda' : 'Hide from agenda', () => agHideTask(t.id, !t.hidden), 'sm') : ''])];
     if (showNote) {
