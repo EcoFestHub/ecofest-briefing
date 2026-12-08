@@ -157,13 +157,12 @@ footer { margin-top: 40px; font-size: 13px; color: var(--ink-soft); }
     <summary>Check that new registrations are being tagged<small>A quick spot check before a reminder email goes out.</small></summary>
     <div class="body">
       <p>The website is meant to add the Mailchimp tag when someone registers. This check makes sure that link is working. If it breaks, people who have registered keep getting reminders, and week emails miss people.</p>
-      <p><b>December 2026:</b> the link is broken. New hosts are not reaching Mailchimp at all until the developer fixes it, so expect this check to fail. Dan tagged the first 12 hosts by hand on 8 December.</p>
+      <p><b>December 2026:</b> the link is broken. New hosts are not reaching Mailchimp at all until the developer fixes it, so expect this check to fail. Dan tagged the first 12 hosts by hand on 8 December. If it isn't fixed by early January, Dan will send you one list of the hosts who registered since then, with the steps to import it. That should be the only time.</p>
       <ol>
         <li>In the WordPress admin, open <b>Events</b> and find the one or two most recent registrations. Note each host's email address.</li>
         <li>In Mailchimp open <b>Audience</b>, then <b>All contacts</b>, and search for the address.</li>
         <li>Open the contact and look under <b>Tags</b> for <b>Host 2027</b> (and <b>Event Form</b>). The website does not add a week tag yet.</li>
-        <li>If the person is missing, add them (<b>Add contacts</b>, then <b>Add a contact</b>): tick the permission box, choose the group <b>Event Host</b>, add <b>Festival-goer</b> only if they said yes to the newsletter, and add the tag <b>Host 2027</b>. If Mailchimp says they unsubscribed, leave them out.</li>
-        <li>If a tag is missing, add it by hand and tell Dan.</li>
+        <li>If people are missing or untagged, don't add them one by one. Tell Dan. While the website is broken, Dan sends one catch-up list before the January reminder, to import in one go.</li>
       </ol>
     </div>
   </details>
