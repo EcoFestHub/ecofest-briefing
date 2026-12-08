@@ -252,6 +252,38 @@ pre.copy { margin: 0; white-space: pre-wrap; font-family: var(--f-body); font-si
 .bf-row { display: grid; gap: 6px; background: var(--ground); border-radius: 8px; padding: 10px; }
 .bf-row input, .bf-row textarea, .bf-link input { width: 100%; font-size: calc(14px * var(--s)); padding: 8px 10px; border: 1px solid var(--line); border-radius: 6px; background: var(--paper); color: var(--ink); }
 .bf-link { display: grid; gap: 6px; }
+details.bfold { background: var(--paper); border: 1px solid var(--line); border-radius: 10px; }
+details.bfold > summary { cursor: pointer; list-style: none; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 12px; padding: 12px 16px; }
+details.bfold > summary::-webkit-details-marker { display: none; }
+details.bfold > summary .t { font-family: var(--f-display); font-weight: 500; font-size: calc(19px * var(--s)); }
+details.bfold > summary .t::before { content: "+ "; color: var(--muted); font-family: var(--f-body); }
+details.bfold[open] > summary .t::before { content: "– "; }
+details.bfold > .bf { border: 0; padding-top: 0; background: none; }
+details.bfold > .bf > .bf-head { display: none; }
+.past .lab { display: block; margin: 10px 0 4px; font-size: calc(12px * var(--s)); font-weight: 700; letter-spacing: .04em; text-transform: uppercase; color: var(--muted); }
+.past p { color: var(--ink); }
+.links { display: grid; gap: 10px; }
+.links a.btn { justify-self: start; }
+.team-card { background: var(--paper); border: 1px solid var(--line); border-radius: 10px; padding: 14px 16px; display: grid; gap: 8px; }
+.team-card h3 { margin: 0; font-family: var(--f-display); font-weight: 500; font-size: calc(20px * var(--s)); display: flex; justify-content: space-between; gap: 8px; align-items: baseline; flex-wrap: wrap; }
+.team-days { display: grid; grid-template-columns: repeat(5, 1fr); gap: 4px; }
+.team-days div { background: var(--ground); border-radius: 6px; padding: 6px; font-size: calc(13px * var(--s)); text-align: center; min-width: 0; overflow-wrap: anywhere; }
+.team-days b { display: block; font-size: calc(11px * var(--s)); color: var(--muted); letter-spacing: .04em; text-transform: uppercase; }
+.team-days .off { color: var(--muted); }
+.team-ch { margin: 0; display: grid; grid-template-columns: max-content 1fr; gap: 4px 12px; font-size: calc(14px * var(--s)); }
+.team-ch dt { color: var(--muted); font-weight: 600; }
+.team-ch dd { margin: 0; white-space: pre-line; }
+.team-leave { background: var(--warm-soft); color: var(--warm); border-radius: 6px; padding: 6px 10px; font-size: calc(14px * var(--s)); white-space: pre-line; }
+.team-form { display: grid; gap: 10px; }
+.team-form label { display: grid; gap: 4px; font-size: calc(13px * var(--s)); font-weight: 600; color: var(--muted); }
+.team-form input, .team-form textarea { font-size: calc(15px * var(--s)); padding: 8px 10px; border: 1px solid var(--line); border-radius: 6px; background: var(--paper); color: var(--ink); width: 100%; }
+.team-form .days5 { display: grid; grid-template-columns: repeat(5, 1fr); gap: 6px; }
+.snake-back { position: fixed; inset: 0; z-index: 70; background: rgba(8,12,14,.55); display: flex; align-items: center; justify-content: center; padding: 16px; }
+.snake { background: var(--paper); border: 1px solid var(--line); border-radius: 14px; padding: 14px; display: grid; gap: 8px; justify-items: center; box-shadow: 0 10px 40px rgba(0,0,0,.35); max-width: 320px; }
+.snake canvas { border-radius: 8px; background: var(--ground); touch-action: none; max-width: 100%; }
+.snake .pad { display: grid; grid-template-columns: repeat(3, 44px); gap: 4px; }
+.snake .pad button { height: 40px; border: 1px solid var(--line); background: var(--ground); color: var(--ink); border-radius: 8px; font-size: 18px; cursor: pointer; }
+.snake .msg { font-weight: 700; text-align: center; }
 .bf-link > label { font-size: calc(12px * var(--s)); font-weight: 700; letter-spacing: .04em; text-transform: uppercase; color: var(--muted); }
 
 /* icons */
@@ -425,6 +457,7 @@ const busyWords = () => String(t('busy_words') || BUSY_SAVED[1] || BUSY_DEFAULT)
 let busyN = 0, busyEl = null, busyTimer = null;
 function showBusy() {
   busyN++;
+  snakeArm();
   if (busyEl) return;
   const words = busyWords();
   const word = el('span', { text: words[0] });
@@ -437,6 +470,7 @@ function hideBusy() {
   busyN = Math.max(0, busyN - 1);
   if (busyN || !busyEl) return;
   clearInterval(busyTimer); busyEl.remove(); busyEl = null;
+  snakeDisarm();
 }
 function call(fn, args, ok, onFail) {
   busy = true;
@@ -746,6 +780,7 @@ function deckView(cards) {
 let lastShown = false;
 function loadBriefing() {
   if (!lastShown && VIEW === 'my') { lastShown = true; showLast(); }
+  snakeQuiet = !!data;
   call('getBriefing', [getMe()], d => { data = d; keepLast(d); renderMember(); });
 }
 // The last briefing is kept on this device (static site only), so the page opens at once next time and then refreshes.
@@ -772,6 +807,7 @@ function namePicker() {
 function navBar() {
   return el('nav', { class: 'nav', 'aria-label': 'Pages' }, [
     el('button', { type: 'button', 'aria-label': t('nav_asks') || 'My asks', title: t('nav_asks') || 'My asks', 'aria-current': VIEW === 'my' ? 'page' : false, onclick: () => { VIEW = 'my'; renderMember(); } }, [L('home', tw('nav_asks', 'My asks'))]),
+    data && data.team ? el('button', { type: 'button', 'aria-label': tw('nav_team', 'Team'), title: tw('nav_team', 'Team'), 'aria-current': VIEW === 'team' ? 'page' : false, onclick: () => { VIEW = 'team'; renderMember(); } }, [L('people', tw('nav_team', 'Team'))]) : '',
     el('button', { type: 'button', 'aria-label': t('nav_add') || 'Add asks', title: t('nav_add') || 'Add asks', 'aria-current': VIEW === 'add' ? 'page' : false, onclick: () => { VIEW = 'add'; renderMember(); } }, [L('plus', tw('nav_add', 'Add asks'))]),
     CFG.agenda !== false ? el('button', { type: 'button', 'aria-label': t('nav_agenda') || 'Agenda', title: t('nav_agenda') || 'Agenda', 'aria-current': VIEW === 'agenda' ? 'page' : false, onclick: () => { VIEW = 'agenda'; renderMember(); } }, [L('calendar', tw('nav_agenda', 'Agenda'))]) : '',
   ]);
@@ -782,6 +818,7 @@ function renderBriefing() {
   const me = data.people.find(p => p.name === getMe());
   const b = data.briefing;
   if (!me) { app.replaceChildren(...namePicker()); return; }
+  if (VIEW === 'team' && data.team) { renderTeam(me); return; }
   const kids = [navBar()];
   kids.push(el('header', {}, [
     el('div', { class: 'eyebrow', text: b ? t('eyebrow_meeting', { meeting: b.meeting }) : t('eyebrow') }),
@@ -824,7 +861,171 @@ function renderBriefing() {
     ROOT && hasPmKey() ? el('a', { class: 'btn ghost', href: ROOT + 'pm/', text: 'PM view' }) : '',
     b && b.minutes ? el('a', { class: 'btn ghost', href: b.minutes, target: '_blank', rel: 'noopener', text: t('btn_minutes') }) : '',
   ]));
+  if ((data.links || []).length) {
+    kids.push(el('section', {}, [el('h2', { text: tw('h_links', 'Useful links') }), el('div', { class: 'links' }, data.links.map(l => el('div', {}, [
+      el('a', { class: 'btn ghost', href: l.url, target: '_blank', rel: 'noopener', text: l.label + ' ↗' }), l.note ? el('div', { class: 'small', style: 'margin-top:4px', text: l.note }) : '']))) ]));
+  }
+  if ((data.past || []).length) {
+    kids.push(el('section', {}, [el('h2', { text: tw('h_past', 'Past briefings') }), el('p', { class: 'small', style: 'margin:0 0 6px', text: tw('past_hint', 'Tap a meeting to open it.') })].concat(data.past.map(pastFold))));
+  }
+  kids.push(el('p', { class: 'small', style: 'text-align:center;margin:0' }, [el('button', { class: 'switch', type: 'button', text: tw('snake_break', 'Need a break? Play snake'), onclick: () => snakeOpen('break') })]));
   app.replaceChildren(...kids);
+}
+/** One past briefing, folded: the meeting date until opened. */
+function pastFold(p) {
+  const gist = rows => el('ul', { class: 'gist' }, rows.map(r => el('li', {}, [el('span', { class: 'k', text: r[0] }), el('span', { class: 'v', text: r[1] })])));
+  return el('details', { class: 'talk past' }, [
+    el('summary', { text: tw('past_meeting', 'Meeting') + ' ' + p.meeting }),
+    p.landed.length ? el('span', { class: 'lab', text: t('h_landed') }) : '', p.landed.length ? gist(p.landed) : '',
+    p.dates.length ? el('span', { class: 'lab', text: t('h_coming') }) : '', p.dates.length ? gist(p.dates) : '',
+    p.more.length ? el('span', { class: 'lab', text: t('h_more') }) : '',
+    ...p.more.map(r => el('p', {}, [el('b', { text: r[0] + ': ' }), r[1] + ' ', r[2] ? el('a', { href: r[2], target: '_blank', rel: 'noopener', text: t('read_notes') }) : ''])),
+    p.minutes ? el('p', {}, [el('a', { href: p.minutes, target: '_blank', rel: 'noopener', text: t('btn_minutes') + ' ↗' })]) : '',
+  ]);
+}
+
+/* ------------------------------------------------ Team page (optional/Team.gs): days, best channels, leave. No contact details. */
+let team = null, teamEdit = false;
+const TEAM_DAYS = [['mon', 'Mon'], ['tue', 'Tue'], ['wed', 'Wed'], ['thu', 'Thu'], ['fri', 'Fri']];
+const TEAM_CH = [['urgent', 'Urgent'], ['detail', 'Detailed info'], ['discuss', 'Needs a talk'], ['casual', 'Casual / FYI']];
+function renderTeam(me) {
+  const kids = [navBar(), el('header', {}, [el('div', { class: 'eyebrow', text: tw('team_eyebrow', 'The team') }), el('h1', {}, [tw('team_a', 'Who’s around,') + ' ', el('em', { text: tw('team_b', 'and how to reach them') })])])];
+  if (!team) {
+    kids.push(el('p', { class: 'loading', text: 'Loading the team…' }));
+    app.replaceChildren(...kids);
+    call('teamGet', [getMe()], r => { team = r; if (VIEW === 'team') renderMember(); }, e => { VIEW = 'my'; renderMember(); fail(e); });
+    return;
+  }
+  const has = f => (team.fields || []).indexOf(f) >= 0;
+  const mine = team.team.find(p => [me.name, me.display].map(s => String(s || '').toLowerCase()).indexOf(p.name.toLowerCase()) >= 0) || { name: me.name };
+  if (teamEdit) kids.push(teamForm(me, mine, has));
+  else kids.push(el('section', { class: 'inline' }, [el('button', { class: 'btn', type: 'button', text: tw('team_edit', 'Update my days, channels and leave'), onclick: () => { teamEdit = true; renderTeam(me); } })]));
+  const sorted = team.team.slice().sort((x, y) => (x === mine ? -1 : y === mine ? 1 : 0));
+  kids.push(el('section', { style: 'display:grid;gap:12px' }, sorted.map(p => el('div', { class: 'team-card' }, [
+    el('h3', {}, [p.name, p === mine ? el('span', { class: 'chip team', text: 'You' }) : '']),
+    TEAM_DAYS.some(d => has(d[0])) ? el('div', { class: 'team-days' }, TEAM_DAYS.map(d => { const v = (p[d[0]] || '').trim(); const off = !v || /out of office|^off$|^no$|^-$/i.test(v); return el('div', { class: off ? 'off' : '' }, [el('b', { text: d[1] }), off ? (v || '–') : v]); })) : '',
+    p.leave ? el('div', { class: 'team-leave', text: '🌴 ' + p.leave }) : '',
+    p.partial ? el('div', { class: 'small', style: 'white-space:pre-line', text: p.partial }) : '',
+    TEAM_CH.some(c => p[c[0]]) ? el('dl', { class: 'team-ch' }, [].concat(...TEAM_CH.filter(c => p[c[0]]).map(c => [el('dt', { text: c[1] }), el('dd', { text: p[c[0]] })]))) : '',
+  ]))));
+  kids.push(el('p', { class: 'small', text: tw('team_note', 'Phone numbers and emails are in the team tab of the dashboard.') }));
+  app.replaceChildren(...kids);
+}
+function teamForm(me, mine, has) {
+  const rec = {}, box = (f, label, tall) => {
+    if (!has(f)) return '';
+    const i = el(tall ? 'textarea' : 'input', tall ? { rows: 2 } : { type: 'text' });
+    i.value = mine[f] || ''; rec[f] = i.value;
+    i.addEventListener('input', () => { rec[f] = i.value; });
+    return el('label', {}, [label, i]);
+  };
+  const save = el('button', { class: 'btn', type: 'button', text: 'Save', onclick: () => {
+    if (busy) return;
+    save.disabled = true; save.textContent = t('saving') || 'Saving…';
+    call('teamSave', [getMe(), rec], r => { team = r; teamEdit = false; renderTeam(me); toast('Saved. The team sees it now.'); }, e => { save.disabled = false; save.textContent = 'Save'; fail(e); });
+  } });
+  return el('section', { class: 'team-card team-form' }, [
+    el('h3', { text: 'Your details: ' + (mine.name || me.display) }),
+    el('p', { class: 'small', style: 'margin:0', text: 'Working hours for each day, e.g. 9-3 or Out of office.' }),
+    el('div', { class: 'days5' }, TEAM_DAYS.map(d => box(d[0], d[1]))),
+    box('leave', 'Leave (dates away)', true),
+    box('partial', 'Unavailable or partly available', true),
+    ...TEAM_CH.map(c => box(c[0], 'Best way: ' + c[1].toLowerCase(), true)),
+    el('div', { class: 'inline' }, [save, el('button', { class: 'switch', type: 'button', text: 'Cancel', onclick: () => { teamEdit = false; renderTeam(me); } })]),
+  ]);
+}
+
+/* ------------------------------------------------ snake: plays while a wait runs long, or as a 3-snack break */
+let snakeQuiet = false, snakeTimer = null;
+const SN_STORE = { get: k => { try { return localStorage.getItem(PFX + k); } catch (e) { return null; } }, set: (k, v) => { try { localStorage.setItem(PFX + k, v); } catch (e) {} } };
+/** A wait has started: after a moment the game opens (not while a page that already shows its last copy refreshes). */
+function snakeArm() {
+  const quiet = snakeQuiet; snakeQuiet = false;
+  if (quiet || snakeTimer || SN.el) return;
+  snakeTimer = setTimeout(() => { snakeTimer = null; if (busyN) snakeOpen('save'); }, 1500);
+}
+/** Every wait is over: a game opened for the wait closes. */
+function snakeDisarm() { clearTimeout(snakeTimer); snakeTimer = null; if (SN.mode === 'save') { SN.parts.msg.textContent = 'Saved! ✓'; setTimeout(() => { if (SN.mode === 'save' && !busyN) snakeClose(); }, 700); } }
+const SN = { el: null, mode: '', t: null, dir: [1, 0], next: [1, 0], body: [], food: [0, 0], over: false };
+const SN_N = 15, SN_C = 16;
+const SLACKER = ['Break’s over! Those asks won’t answer themselves.', 'Three snacks is plenty. Back to it!', 'Nom nom nom… and back to work.', 'That’s your lot. The team’s waiting!'];
+/* The game is kept on the device: the snake, its length and the score carry on next time.
+   A break is 3 snacks; then the snake sleeps for 3 hours. */
+const BREAK_SNACKS = 3, BREAK_HOURS = 3;
+function snakeLoad() {
+  let s = null; try { s = JSON.parse(SN_STORE.get('Snake') || 'null'); } catch (e) {}
+  s = s || {};
+  SN.body = Array.isArray(s.body) && s.body.length ? s.body : [[5, 7], [4, 7], [3, 7]];
+  SN.dir = SN.next = Array.isArray(s.dir) ? s.dir : [1, 0];
+  SN.food = Array.isArray(s.food) ? s.food : null;
+  SN.total = s.total || 0; SN.breakEaten = s.breakEaten || 0; SN.sleptAt = s.sleptAt || 0;
+  if (!SN.food) snakeFood();
+}
+function snakeSave() { SN_STORE.set('Snake', JSON.stringify({ body: SN.body, dir: SN.dir, food: SN.food, total: SN.total, breakEaten: SN.breakEaten, sleptAt: SN.sleptAt })); }
+function snakeAsleep() {
+  if (SN.breakEaten < BREAK_SNACKS) return false;
+  if (Date.now() - SN.sleptAt > BREAK_HOURS * 3600000) { SN.breakEaten = 0; SN.sleptAt = 0; snakeSave(); return false; }
+  return true;
+}
+function snakeOpen(mode) {
+  if (SN.el) return;
+  snakeLoad();
+  SN.mode = mode; SN.over = false;
+  const asleep = mode === 'break' && snakeAsleep();
+  const cv = el('canvas', { width: SN_N * SN_C, height: SN_N * SN_C, 'aria-label': 'Snake game' });
+  let msgText = mode === 'save' ? 'Google’s thinking… grab a snack while you wait!' : 'Eat ' + (BREAK_SNACKS - SN.breakEaten) + ' snack' + (BREAK_SNACKS - SN.breakEaten === 1 ? '' : 's') + '. Arrows, swipe or the buttons.';
+  if (asleep) {
+    const mins = Math.max(1, Math.round((SN.sleptAt + BREAK_HOURS * 3600000 - Date.now()) / 60000));
+    msgText = 'The snake’s having a nap. 😴 Back in ' + (mins >= 60 ? Math.round(mins / 60) + ' h' : mins + ' min') + '.';
+    SN.over = true;
+  }
+  const msg = el('div', { class: 'msg', text: msgText });
+  const score = el('div', { class: 'small muted' });
+  const turn = (x, y) => { if (SN.dir[0] !== -x || SN.dir[1] !== -y) SN.next = [x, y]; };
+  const pad = el('div', { class: 'pad' }, [el('span'), el('button', { type: 'button', text: '↑', 'aria-label': 'Up', onclick: () => turn(0, -1) }), el('span'),
+    el('button', { type: 'button', text: '←', 'aria-label': 'Left', onclick: () => turn(-1, 0) }), el('button', { type: 'button', text: '↓', 'aria-label': 'Down', onclick: () => turn(0, 1) }), el('button', { type: 'button', text: '→', 'aria-label': 'Right', onclick: () => turn(1, 0) })]);
+  const close = el('button', { class: 'btn', type: 'button', text: mode === 'save' ? 'Hide' : 'Back to work', onclick: snakeClose });
+  let sx = 0, sy = 0;
+  cv.addEventListener('touchstart', e => { sx = e.touches[0].clientX; sy = e.touches[0].clientY; }, { passive: true });
+  cv.addEventListener('touchend', e => { const dx = e.changedTouches[0].clientX - sx, dy = e.changedTouches[0].clientY - sy; if (Math.abs(dx) + Math.abs(dy) < 20) return; Math.abs(dx) > Math.abs(dy) ? turn(Math.sign(dx), 0) : turn(0, Math.sign(dy)); });
+  SN.key = e => { const k = { ArrowUp: [0, -1], ArrowDown: [0, 1], ArrowLeft: [-1, 0], ArrowRight: [1, 0] }[e.key]; if (k) { e.preventDefault(); turn(k[0], k[1]); } if (e.key === 'Escape') snakeClose(); };
+  document.addEventListener('keydown', SN.key, true);
+  SN.parts = { cv, msg, score };
+  SN.el = el('div', { class: 'snake-back' }, el('div', { class: 'snake', role: 'dialog', 'aria-label': 'Snake' }, [msg, cv, score, asleep ? '' : pad, close]));
+  document.body.append(SN.el);
+  if (!asleep) SN.t = setInterval(snakeStep, 140);
+  snakeDraw();
+}
+function snakeFood() { let f; do { f = [Math.floor(Math.random() * SN_N), Math.floor(Math.random() * SN_N)]; } while (SN.body.some(b => b[0] === f[0] && b[1] === f[1])); SN.food = f; }
+function snakeStep() {
+  if (SN.over) return;
+  SN.dir = SN.next;
+  const h = [(SN.body[0][0] + SN.dir[0] + SN_N) % SN_N, (SN.body[0][1] + SN.dir[1] + SN_N) % SN_N];
+  if (SN.body.some(b => b[0] === h[0] && b[1] === h[1])) { SN.parts.msg.textContent = 'Oops! Tied yourself in a knot. Again…'; SN.body = [[5, 7], [4, 7], [3, 7]]; SN.dir = SN.next = [1, 0]; snakeSave(); snakeDraw(); return; }
+  SN.body.unshift(h);
+  if (h[0] === SN.food[0] && h[1] === SN.food[1]) {
+    SN.total++;
+    SN_STORE.set('SnakeBest', String(Math.max(SN.body.length, Number(SN_STORE.get('SnakeBest') || 0))));
+    snakeFood();
+    if (SN.mode === 'break') {
+      SN.breakEaten++;
+      if (SN.breakEaten >= BREAK_SNACKS) { SN.over = true; SN.sleptAt = Date.now(); SN.parts.msg.textContent = SLACKER[Math.floor(Math.random() * SLACKER.length)]; }
+    }
+  } else SN.body.pop();
+  snakeSave();
+  snakeDraw();
+}
+function snakeDraw() {
+  const { cv, score } = SN.parts, x = cv.getContext('2d'), cs = getComputedStyle(document.documentElement);
+  x.fillStyle = cs.getPropertyValue('--ground'); x.fillRect(0, 0, cv.width, cv.height);
+  x.fillStyle = '#e8b324'; x.beginPath(); x.arc(SN.food[0] * SN_C + SN_C / 2, SN.food[1] * SN_C + SN_C / 2, SN_C / 2 - 2, 0, 7); x.fill();
+  SN.body.forEach((b, i) => { x.fillStyle = i ? '#7cc242' : '#1e7a2f'; x.fillRect(b[0] * SN_C + 1, b[1] * SN_C + 1, SN_C - 2, SN_C - 2); });
+  score.textContent = 'Length ' + SN.body.length + ' · snacks ever ' + SN.total + (SN.mode === 'break' ? ' · this break ' + Math.min(SN.breakEaten, BREAK_SNACKS) + ' of ' + BREAK_SNACKS : '') + ' · longest ' + (SN_STORE.get('SnakeBest') || SN.body.length);
+}
+function snakeClose() {
+  if (!SN.el) return;
+  clearInterval(SN.t); document.removeEventListener('keydown', SN.key, true);
+  SN.el.remove(); SN.el = null; SN.mode = '';
 }
 
 /** Sorted by key, either way round. Items with a blank key (no due date, no area) always go last. */
@@ -1439,6 +1640,15 @@ function briefCard(b) {
     el('div', { class: 'acts' }, b.published ? [pub, back] : [pub, save]),
   ]);
 }
+const briefOpen = {};
+/** Each briefing starts folded (just its meeting date); one being edited stays open. */
+function briefFold(b) {
+  const d = el('details', { class: 'bfold', open: !!(briefOpen[b.row] || briefEditing[b.row]) }, [
+    el('summary', {}, [el('span', { class: 't', text: briefTitle(b) }), el('span', { class: 'chip ' + (b.published ? 'done' : 'query'), text: b.published ? 'Published' : 'Draft, members cannot see it' })]),
+    briefCard(b)]);
+  d.addEventListener('toggle', () => { briefOpen[b.row] = d.open; });
+  return d;
+}
 function briefSection() {
   if (briefs === null) loadBriefs();
   const drafts = (briefs || []).filter(b => !b.published).length;
@@ -1446,7 +1656,7 @@ function briefSection() {
   if (briefs === null) kids.push(el('p', { class: 'none', style: 'margin:0', text: 'Loading the briefing…' }));
   else if (briefsErr) kids.push(el('div', { class: 'error', role: 'alert', text: briefsErr + ' (If you have just been told this is new, the script may still need redeploying.)' }));
   else if (!briefs.length) kids.push(el('p', { class: 'none', style: 'margin:0', text: 'No briefings yet. Draft one from the minutes in the sheet (menu: Draft the briefing from the minutes).' }));
-  else kids.push.apply(kids, briefs.map(briefCard));
+  else kids.push.apply(kids, briefs.map(briefFold));
   return foldSection('brief', 'Briefing for members', briefs === null ? '…' : drafts, kids,
     'The key dates, decisions and notes members see at the top of their page. Read it, correct anything, then publish. A draft stays hidden from members.');
 }
