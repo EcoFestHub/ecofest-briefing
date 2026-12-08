@@ -121,7 +121,7 @@ footer { margin-top: 48px; font-size: 13px; color: var(--ink-soft); }
   </div>
   <div class="hubnote"><b>Hub test contacts.</b> Each prepared email goes first, as a test, to one contact from each hub. They give feedback during the week, and they see what is going out on the regional list so they can change or hold what they send to their own local lists. Likely contacts are Louise, Laura and Anna, but check with each team who it should go to before the first test.</div>
 
-  <div class="hubnote"><b>Tags: being fixed, check before the first send.</b> The website tags new hosts <b>Host 2027</b>, but the saved segments below look for <b>host-2027</b>. Until Dan confirms the segments match, a registered host could still get a reminder. The website also adds no week tag yet, so the week segments stay empty until that is sorted.</div>
+  <div class="hubnote"><b>Tags: check by hand until the website is fixed.</b> Right now the website is not sending new registrations to Mailchimp, so new hosts arrive with no tag (a developer fix is planned). On 8 Dec Dan tagged the 12 hosts registered so far with <b>Host 2027</b>, and the saved segments now look for <b>Host 2027</b> or <b>host-2027</b>. Before each send, check that the newest registrations have the tag (step below). The website adds no week tag yet either, so the week segments stay empty until that is sorted.</div>
 
   <div class="progress" aria-live="polite"><span id="count">0 of 0 steps ticked</span><span class="bar"><i id="barfill"></i></span><button class="reset" id="reset" type="button">Clear ticks</button></div>
   <div class="key">
@@ -181,7 +181,7 @@ function steps(segName, extra) {
     'Open the replicated draft in the folder 2027 hosts and update the text, the year and the links.',
     'In Mailchimp set <b>To</b> to the saved segment <b>' + segName + '</b>.',
     'By the ready date, send a test to one contact from each hub (likely Louise, Laura and Anna; check with each team). Ask for feedback during the week.',
-    'Make any changes the hubs asked for.',
+    'Make any changes the hubs asked for. Check the footer still has the Update preferences line.',
     'Schedule it for the send date. Tell the hubs it is scheduled so they can adjust their own local sends.'
   ];
   return extra ? extra.concat(s) : s;
@@ -195,12 +195,13 @@ var EMAILS = [
       'In Mailchimp, open Campaigns and create a folder called <b>2027 hosts</b>.',
       'Open last year’s host emails (folder 2026). Replicate every one and move each copy into <b>2027 hosts</b>. That covers registrations open, the reminders, programme launch, the week prep and feedback emails, the final thank-you and the report.',
       'Rename each copy with its send date first, for example <b>2027-01-12 Reminder: registrations open</b>, so they sit in date order. The send dates are on this page.',
+      'In every copy, add this line to the footer, just above the Update preferences and Unsubscribe links: <b>To change what you receive, use Update preferences, not Unsubscribe. Unsubscribe takes you off everything, including your host emails.</b>',
       'Leave last year’s emails alone. If one will not be sent again, do not replicate it.'
     ] },
   { id: 'open', phase: 'rego', past: true, ready: 'Sent', send: '5 Nov 2026', name: 'Registrations open', to: null,
     note: 'Already sent to 514 people. 35% opened it.' },
   { id: 'jan', phase: 'rego', send: '2027-01-12', sub: 'Mid-January', name: 'Reminder: registrations are still open', to: SEG.rem,
-    note: 'Anyone who has registered since October drops out of this segment by themselves, because they now have the host-2027 tag.',
+    note: 'Anyone who has registered since October drops out of this segment by themselves, because they now have the Host 2027 tag.',
     steps: steps(SEG.rem, [CHECKTAGS]) },
   { id: 'feb', phase: 'rego', send: '2027-02-16', sub: 'Mid-February', name: 'Registrations close soon and the programme launches', to: SEG.rem,
     note: 'Same segment as January. This is the last general nudge. After it goes, add the tag stop-rego-nudges to anyone you do not want to chase again.',
@@ -226,15 +227,15 @@ EMAILS.push({ id: 'report', phase: 'wrapup', send: '2027-06-01', sub: 'Late May 
   steps: steps(SEG.wrap, []).concat(['Paste in the opt-out wording from this page, and keep the Update preferences link in the footer.']) });
 
 var SEGS = [
-  ['Hosts 2027 (all)', 'Everyone with the tag host-2027', 'End-of-April thank-you'],
+  ['Hosts 2027 (all)', 'Everyone tagged Host 2027 (or the older host-2027)', 'End-of-April thank-you'],
   ['Week 1 hosts 2027 to Week 5 hosts 2027', 'Everyone with that week’s tag, week-2027-1 to week-2027-5', 'Event prep and feedback emails'],
-  ['Past hosts not yet registered 2027', 'Tagged host2025, host2026, Host 2026 or EcoFest 2024 Host, and without host-2027', 'Checking who is still to register'],
-  ['Registration reminder audience 2027', 'The same people plus anyone tagged interested-host, without host-2027', 'January and February reminders'],
-  ['Wrap up audience 2027', 'host-2027, the past-host tags, or interested-host', 'The May report email']
+  ['Past hosts not yet registered 2027', 'Tagged host2025, host2026, Host 2026 or EcoFest 2024 Host, and without Host 2027 or host-2027', 'Checking who is still to register'],
+  ['Registration reminder audience 2027', 'The same people plus anyone tagged interested-host, without Host 2027 or host-2027', 'January and February reminders'],
+  ['Wrap up audience 2027', 'Host 2027 or host-2027, the past-host tags, or interested-host', 'The May report email']
 ];
 var RESTART = [
   'Replicate last year’s emails into a new folder for the year and put the send dates in their names (before 5 November).',
-  'Create the new year tags: host-2028 and week-2028-1 to week-2028-5.',
+  'Create the new year tags: Host 2028 (the tag the website adds) and week-2028-1 to week-2028-5.',
   'Add host-prior to everyone who has this year’s host tag, so they count as past hosts next year.',
   'Ask whoever looks after the website to change the registration tag to the new year (it is set in the website code).',
   'Make the new saved segments for the year. Copy the old ones and swap the year tag in each.',
