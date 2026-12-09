@@ -1567,7 +1567,7 @@ const briefDraft = {};
 function loadBriefs() {
   if (briefsLoading) return;
   briefsLoading = true;
-  call('pmBriefings', [PM_KEY], r => { briefs = r.briefings || []; briefsErr = ''; briefsLoading = false; renderPm(); },
+  call('pmBriefings', [PM_KEY], r => { briefs = r.briefings || []; pmLinks = r.links || []; briefsErr = ''; briefsLoading = false; renderPm(); },
     e => { briefsLoading = false; briefs = []; briefsErr = (e && e.message) || 'Could not load the briefing.'; renderPm(); });
 }
 const briefEditing = {};
@@ -1705,6 +1705,45 @@ function briefSection() {
   else kids.push.apply(kids, briefs.map(briefFold));
   return foldSection('brief', 'Briefing for members', briefs === null ? '…' : drafts, kids,
     'The key dates, decisions and notes members see at the top of their page. Read it, correct anything, then publish. A draft stays hidden from members.');
+}
+
+/* ------------------------------------------------ PM: the "Useful links" members see at the bottom of their page (2.14) */
+let pmLinks = null;     // saved list, loaded with the briefings
+let linkDraft = null;   // the list being edited, or null
+function linksSection() {
+  const kids = [];
+  if (briefs === null) kids.push(el('p', { class: 'none', style: 'margin:0', text: 'Loading…' }));
+  else if (!linkDraft) {
+    const ls = pmLinks || [];
+    if (!ls.length) kids.push(el('p', { class: 'none', style: 'margin:0', text: 'No links yet.' }));
+    else kids.push(el('div', { class: 'links' }, ls.map(l => el('div', {}, [
+      el('a', { class: 'btn ghost', href: l.url, target: '_blank', rel: 'noopener', text: l.label + ' ↗' }), l.note ? el('div', { class: 'small', style: 'margin-top:4px', text: l.note }) : '']))));
+    kids.push(el('div', { class: 'acts' }, [el('button', { class: 'btn ghost', type: 'button', 'aria-label': ls.length ? 'Edit links' : 'Add a link', title: ls.length ? 'Edit links' : 'Add a link', onclick: () => {
+      linkDraft = ls.map(l => ({ label: l.label, url: l.url, note: l.note }));
+      if (!linkDraft.length) linkDraft.push({ label: '', url: '', note: '' });
+      renderPm();
+    } }, [L('pencil', ls.length ? 'Edit links' : 'Add a link')])]));
+  } else {
+    const d = linkDraft;
+    const box = (r, k, ph, type) => { const i = el('input', { value: r[k], placeholder: ph, 'aria-label': ph, type: type || 'text' }); i.addEventListener('input', () => { r[k] = i.value; }); return i; };
+    d.forEach((r, i) => kids.push(el('div', { class: 'bf-row' }, [
+      box(r, 'label', 'Name, e.g. Marketing request form'), box(r, 'url', 'https://…', 'url'), box(r, 'note', 'Note (optional)'),
+      el('div', { class: 'inline' }, [
+        el('button', { class: 'switch', type: 'button', text: 'Remove', onclick: () => { d.splice(i, 1); renderPm(); } }),
+        i > 0 ? el('button', { class: 'switch', type: 'button', text: 'Move up', onclick: () => { d.splice(i - 1, 0, d.splice(i, 1)[0]); renderPm(); } }) : '',
+      ]),
+    ])));
+    kids.push(el('button', { class: 'plus', type: 'button', text: '＋  Add a link', onclick: () => { d.push({ label: '', url: '', note: '' }); renderPm(); } }));
+    const save = el('button', { class: 'btn', type: 'button', text: 'Save links', onclick: () => {
+      if (busy) return;
+      save.disabled = true; save.textContent = 'Saving…';
+      call('pmSaveLinks', [PM_KEY, d], r => { pmLinks = r || []; linkDraft = null; renderPm(); toast('Saved. Members see the new links next time they open their page.'); },
+        e => { save.disabled = false; save.textContent = 'Save links'; fail(e); });
+    } });
+    kids.push(el('div', { class: 'acts' }, [save, el('button', { class: 'btn ghost', type: 'button', text: 'Cancel', onclick: () => { linkDraft = null; renderPm(); } })]));
+  }
+  return foldSection('links', 'Useful links', briefs === null ? '…' : (pmLinks || []).length, kids,
+    'Links every member sees at the bottom of their page, such as forms or shared folders. Add, change or remove them here.');
 }
 
 /* ------------------------------------------------ PM: stand-in links (someone else runs the agenda, or the PM view, until a date) */
@@ -1905,6 +1944,7 @@ function renderPm() {
   }
 
   kids.push(briefSection());
+  kids.push(linksSection());
   if (d.standInOn && !d.standIn) kids.push(standInSection());
 
   // To review: nudges first (outlined), then asks to check. Tick "Ready" on each checked ask, then publish the lot in one go.
