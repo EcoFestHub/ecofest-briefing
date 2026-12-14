@@ -264,6 +264,11 @@ details.bfold > .bf > .bf-head { display: none; }
 .past p { color: var(--ink); }
 .links { display: grid; gap: 10px; }
 .links a.btn { justify-self: start; }
+.laterform { flex: 1 0 100%; display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.laterform input { font: inherit; padding: 6px 8px; border: 1px solid var(--line); border-radius: 6px; background: var(--paper); color: var(--ink); }
+.linkgrid { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 8px; }
+.linkgrid a.lk { text-align: center; text-decoration: none; }
+.linkgrid a.lk.area { border-color: var(--wc); border-left-width: 6px; background: color-mix(in srgb, var(--wc) 14%, var(--paper)); }
 .team-card { background: var(--paper); border: 1px solid var(--line); border-radius: 10px; padding: 14px 16px; display: grid; gap: 8px; }
 .team-card h3 { margin: 0; font-family: var(--f-display); font-weight: 500; font-size: calc(20px * var(--s)); display: flex; justify-content: space-between; gap: 8px; align-items: baseline; flex-wrap: wrap; }
 .team-days { display: grid; grid-template-columns: repeat(5, 1fr); gap: 4px; }
@@ -810,6 +815,7 @@ function navBar() {
     data && data.team ? el('button', { type: 'button', 'aria-label': tw('nav_team', 'Team'), title: tw('nav_team', 'Team'), 'aria-current': VIEW === 'team' ? 'page' : false, onclick: () => { VIEW = 'team'; renderMember(); } }, [L('people', tw('nav_team', 'Team'))]) : '',
     el('button', { type: 'button', 'aria-label': t('nav_add') || 'Add asks', title: t('nav_add') || 'Add asks', 'aria-current': VIEW === 'add' ? 'page' : false, onclick: () => { VIEW = 'add'; renderMember(); } }, [L('plus', tw('nav_add', 'Add asks'))]),
     CFG.agenda !== false ? el('button', { type: 'button', 'aria-label': t('nav_agenda') || 'Agenda', title: t('nav_agenda') || 'Agenda', 'aria-current': VIEW === 'agenda' ? 'page' : false, onclick: () => { VIEW = 'agenda'; renderMember(); } }, [L('calendar', tw('nav_agenda', 'Agenda'))]) : '',
+    ROOT && hasPmKey() ? el('button', { type: 'button', 'aria-label': 'PM view', title: 'PM view', onclick: () => { location.href = ROOT + 'pm/'; } }, [L('people', 'PM view')]) : '',
   ]);
 }
 
@@ -825,10 +831,10 @@ function renderBriefing() {
     el('h1', {}, [t('greet_a', { name: me.display }) + ' ', el('em', { text: t('greet_b') })]),
     el('p', { class: 'small', style: 'margin:8px 0 0' }, [t('not_you', { name: me.display }) + ' ', el('button', { class: 'switch', type: 'button', text: t('switch'), onclick: () => { setMe(''); renderMember(); } })]),
   ]));
+  kids.push(renderPart(me));
   if (b && b.landed.length) {
     kids.push(el('section', {}, [el('h2', { text: t('h_landed') }), el('ul', { class: 'gist' }, b.landed.map(r => el('li', {}, [el('span', { class: 'k', text: r[0] }), el('span', { class: 'v', text: r[1] })])))]));
   }
-  kids.push(renderPart(me));
   if (b && b.dates.length) {
     kids.push(el('section', {}, [el('h2', { text: t('h_coming') }), el('ul', { class: 'gist' }, b.dates.map(r => el('li', {}, [el('span', { class: 'k', text: r[0] }), el('span', { class: 'v', text: r[1] })])))]));
   }
@@ -849,27 +855,22 @@ function renderBriefing() {
       s.minutes ? el('p', {}, [el('a', { href: s.minutes, target: '_blank', rel: 'noopener', text: tw('sub_minutes', 'Minutes') + ' ↗' })]) : '',
     ])))));
   }
-  if (data.progress.length) {
-    kids.push(el('section', {}, [el('h2', { text: t('h_tracking') })].concat(data.progress.map(p => el('div', { class: 'bar-row' }, [
-      el('span', { text: p.group }),
-      el('div', { class: 'track', role: 'img', 'aria-label': t('under_way', { moving: p.moving, total: p.total }) }, [el('div', { class: 'fill', style: 'width:' + Math.round(100 * p.moving / p.total) + '%' })]),
-      el('span', { class: 'small', text: t('under_way', { moving: p.moving, total: p.total }) }),
-    ])))));
-  }
-  kids.push(el('section', { class: 'inline' }, [
-    data.dashboardUrl ? el('a', { class: 'btn ghost', href: data.dashboardUrl, target: '_blank', rel: 'noopener', text: t('btn_dashboard') }) : '',
-    ROOT && hasPmKey() ? el('a', { class: 'btn ghost', href: ROOT + 'pm/', text: 'PM view' }) : '',
-    b && b.minutes ? el('a', { class: 'btn ghost', href: b.minutes, target: '_blank', rel: 'noopener', text: t('btn_minutes') }) : '',
-  ]));
-  if ((data.links || []).length) {
-    kids.push(el('section', {}, [el('h2', { text: tw('h_links', 'Useful links') }), el('div', { class: 'links' }, data.links.map(l => el('div', {}, [
-      el('a', { class: 'btn ghost', href: l.url, target: '_blank', rel: 'noopener', text: l.label + ' ↗' }), l.note ? el('div', { class: 'small', style: 'margin-top:4px', text: l.note }) : '']))) ]));
-  }
+  kids.push(usefulLinks(b));
   if ((data.past || []).length) {
     kids.push(el('section', {}, [el('h2', { text: tw('h_past', 'Past briefings') }), el('p', { class: 'small', style: 'margin:0 0 6px', text: tw('past_hint', 'Tap a meeting to open it.') })].concat(data.past.map(pastFold))));
   }
   kids.push(el('p', { class: 'small', style: 'text-align:center;margin:0' }, [el('button', { class: 'switch', type: 'button', text: tw('snake_break', 'Need a break? Play snake'), onclick: () => snakeOpen('break') })]));
   app.replaceChildren(...kids);
+}
+/** Useful links (2.15): a grid of word-only buttons. Full minutes first, then the dashboard, then the Member links; each takes its project area's colour. */
+function usefulLinks(b) {
+  const list = [];
+  if (b && b.minutes) list.push({ label: t('btn_minutes'), url: b.minutes, area: '' });
+  if (data.dashboardUrl) list.push({ label: t('btn_dashboard'), url: data.dashboardUrl, area: '' });
+  (data.links || []).forEach(l => list.push(l));
+  if (!list.length) return '';
+  return el('section', {}, [el('h2', { text: tw('h_links', 'Useful links') }), el('div', { class: 'linkgrid' }, list.map(l =>
+    el('a', { class: 'btn ghost lk' + (l.area && hasWs() ? ' area' : ''), style: l.area && hasWs() ? wsStyle(l.area) : '', href: l.url, target: '_blank', rel: 'noopener', text: l.label + ' ↗' })))]);
 }
 /** One past briefing, folded: the meeting date until opened. */
 function pastFold(p) {
@@ -970,7 +971,7 @@ function snakeAsleep() {
 function snakeOpen(mode) {
   if (SN.el) return;
   snakeLoad();
-  SN.mode = mode; SN.over = false;
+  SN.mode = mode; SN.over = false; SN.started = false;
   const asleep = mode === 'break' && snakeAsleep();
   const cv = el('canvas', { width: SN_N * SN_C, height: SN_N * SN_C, 'aria-label': 'Snake game' });
   let msgText = mode === 'save' ? 'Google’s thinking… grab a snack while you wait!' : 'Eat ' + (BREAK_SNACKS - SN.breakEaten) + ' snack' + (BREAK_SNACKS - SN.breakEaten === 1 ? '' : 's') + '. Arrows, swipe or the buttons.';
@@ -981,27 +982,31 @@ function snakeOpen(mode) {
   }
   const msg = el('div', { class: 'msg', text: msgText });
   const score = el('div', { class: 'small muted' });
-  const turn = (x, y) => { if (SN.dir[0] !== -x || SN.dir[1] !== -y) SN.next = [x, y]; };
+  const hint = el('div', { class: 'small', style: 'font-weight:700', text: asleep ? '' : 'Press an arrow key or tap to start' });
+  const turn = (x, y) => { if (SN.dir[0] !== -x || SN.dir[1] !== -y) SN.next = [x, y]; SN.started = true; if (SN.parts && SN.parts.hint) SN.parts.hint.textContent = ''; };
   const pad = el('div', { class: 'pad' }, [el('span'), el('button', { type: 'button', text: '↑', 'aria-label': 'Up', onclick: () => turn(0, -1) }), el('span'),
     el('button', { type: 'button', text: '←', 'aria-label': 'Left', onclick: () => turn(-1, 0) }), el('button', { type: 'button', text: '↓', 'aria-label': 'Down', onclick: () => turn(0, 1) }), el('button', { type: 'button', text: '→', 'aria-label': 'Right', onclick: () => turn(1, 0) })]);
   const close = el('button', { class: 'btn', type: 'button', text: mode === 'save' ? 'Hide' : 'Back to work', onclick: snakeClose });
   let sx = 0, sy = 0;
+  cv.addEventListener('pointerdown', () => { SN.started = true; hint.textContent = ''; });
   cv.addEventListener('touchstart', e => { sx = e.touches[0].clientX; sy = e.touches[0].clientY; }, { passive: true });
   cv.addEventListener('touchend', e => { const dx = e.changedTouches[0].clientX - sx, dy = e.changedTouches[0].clientY - sy; if (Math.abs(dx) + Math.abs(dy) < 20) return; Math.abs(dx) > Math.abs(dy) ? turn(Math.sign(dx), 0) : turn(0, Math.sign(dy)); });
-  SN.key = e => { const k = { ArrowUp: [0, -1], ArrowDown: [0, 1], ArrowLeft: [-1, 0], ArrowRight: [1, 0] }[e.key]; if (k) { e.preventDefault(); turn(k[0], k[1]); } if (e.key === 'Escape') snakeClose(); };
+  SN.key = e => { const k = { ArrowUp: [0, -1], ArrowDown: [0, 1], ArrowLeft: [-1, 0], ArrowRight: [1, 0], w: [0, -1], s: [0, 1], a: [-1, 0], d: [1, 0], W: [0, -1], S: [0, 1], A: [-1, 0], D: [1, 0] }[e.key]; if (k) { e.preventDefault(); turn(k[0], k[1]); } if (e.key === 'Escape') snakeClose(); };
   document.addEventListener('keydown', SN.key, true);
-  SN.parts = { cv, msg, score };
-  SN.el = el('div', { class: 'snake-back' }, el('div', { class: 'snake', role: 'dialog', 'aria-label': 'Snake' }, [msg, cv, score, asleep ? '' : pad, close]));
+  SN.vis = () => { if (document.hidden) { SN.started = false; hint.textContent = 'Paused. Press an arrow key or tap to carry on'; } };
+  document.addEventListener('visibilitychange', SN.vis);
+  SN.parts = { cv, msg, score, hint };
+  SN.el = el('div', { class: 'snake-back' }, el('div', { class: 'snake', role: 'dialog', 'aria-label': 'Snake' }, [msg, hint, cv, score, asleep ? '' : pad, close]));
   document.body.append(SN.el);
   if (!asleep) SN.t = setInterval(snakeStep, 140);
   snakeDraw();
 }
 function snakeFood() { let f; do { f = [Math.floor(Math.random() * SN_N), Math.floor(Math.random() * SN_N)]; } while (SN.body.some(b => b[0] === f[0] && b[1] === f[1])); SN.food = f; }
 function snakeStep() {
-  if (SN.over) return;
+  if (SN.over || !SN.started) return;
   SN.dir = SN.next;
   const h = [(SN.body[0][0] + SN.dir[0] + SN_N) % SN_N, (SN.body[0][1] + SN.dir[1] + SN_N) % SN_N];
-  if (SN.body.some(b => b[0] === h[0] && b[1] === h[1])) { SN.parts.msg.textContent = 'Oops! Tied yourself in a knot. Again…'; SN.body = [[5, 7], [4, 7], [3, 7]]; SN.dir = SN.next = [1, 0]; snakeSave(); snakeDraw(); return; }
+  if (SN.body.some(b => b[0] === h[0] && b[1] === h[1])) { SN.parts.msg.textContent = 'Oops! Tied yourself in a knot. Again…'; SN.body = [[5, 7], [4, 7], [3, 7]]; SN.dir = SN.next = [1, 0]; SN.started = false; SN.parts.hint.textContent = 'Press an arrow key or tap to start'; snakeSave(); snakeDraw(); return; }
   SN.body.unshift(h);
   if (h[0] === SN.food[0] && h[1] === SN.food[1]) {
     SN.total++;
@@ -1024,7 +1029,7 @@ function snakeDraw() {
 }
 function snakeClose() {
   if (!SN.el) return;
-  clearInterval(SN.t); document.removeEventListener('keydown', SN.key, true);
+  clearInterval(SN.t); document.removeEventListener('keydown', SN.key, true); document.removeEventListener('visibilitychange', SN.vis);
   SN.el.remove(); SN.el = null; SN.mode = '';
 }
 
@@ -1356,6 +1361,7 @@ function loadPm() { call('getPm', [PM_KEY], d => { data = d; renderPm(); }); }
 /** Per-ask state that must survive a re-draw (typing, ticks, open editors). */
 const collectors = {};
 const readySet = {};
+const noteReady = {};   // held notes ticked Ready (by note id)
 const editing = {};
 const queryEditing = {};   // Unsure? cards being edited in place (key: ask id | person)
 const queryReply = {};     // the PM's reply typed so far (same key)
@@ -1371,7 +1377,8 @@ function sortList(list, d) {
     : pmSort === 'kind' ? String(KO[a.kind] == null ? 9 : KO[a.kind]) : '0';
   return orderBy(list, key, pmRev);
 }
-const pmFold = { brief: false, held: false, watch: false, current: false, backlog: false, done: false, snoozed: false };
+const pmFold = { brief: false, held: false, watch: false, current: false, backlog: false, done: false, snoozed: false, later: false };
+const laterOpen = {};   // asks whose "Later" form is open
 
 /** One editable ask card. opts: okLabel, okToast, dropLabel, ready (tick box instead of a save button), onCancel. */
 function pmEditCard(x, d, opts) {
@@ -1457,6 +1464,22 @@ function pmDoneBtn(id, cls, then) {
   return b;
 }
 
+/** A note written on an open task in the meeting (2.15): keep the task open, or close it, and undo a mistaken close. */
+function heldCard(x) {
+  const flags = [x.outcome ? el('span', { class: 'agtag agflagon', text: 'Decision' }) : '', x.keyDate ? el('span', { class: 'agtag agflagon', text: 'Key date' + (x.date ? ': ' + dayWordsAg(x.date) : '') }) : ''];
+  const act = [];
+  if (x.askId && !x.done) act.push(pmDoneBtn(x.askId, 'btn', () => { renderPm(); toast('Task closed. Undo is on its card.'); }));
+  if (x.askId && x.done) {
+    const undo = el('button', { class: 'btn ghost', type: 'button', text: 'Undo: not done after all' });
+    undo.addEventListener('click', () => { if (busy) return; undo.disabled = true; call('pmDone', [PM_KEY, x.askId, false], r => { data = r; renderPm(); toast('Back open.'); }, e => { undo.disabled = false; fail(e); }); });
+    act.push(el('span', { class: 'agtag agflagon', text: 'Closed' }), undo);
+  }
+  const cb = el('input', { type: 'checkbox', id: 'nready-' + x.id });
+  cb.checked = !!noteReady[x.id];
+  cb.addEventListener('change', () => { noteReady[x.id] = cb.checked; updateBatch(); });
+  act.push(el('label', { class: 'ready', for: 'nready-' + x.id, title: 'Tick when you have read it. The task stays open.' }, [cb, 'Ready (note read, task stays open)']));
+  return el('div', { class: 'ask' }, [el('div', { class: 'small', text: x.meeting + ' meeting · note by ' + x.by + ' · for ' + x.forText }), el('div', { text: x.ask }), x.note ? el('div', { class: 'check', text: x.note }) : '', flags.some(Boolean) ? el('div', { class: 'agflags' }, flags) : '', el('div', { class: 'inline' }, act)]);
+}
 /** A collapsible section. Open/closed is remembered while the page is open. */
 function helpNote(text) {
   const p = el('p', { class: 'small', style: 'margin:0;display:none', text: text });
@@ -1512,6 +1535,8 @@ function pmAskCard(a, d) {
     if (a.nudging) acts.push(el('button', { class: 'btn', type: 'button', text: 'Move to watch list', onclick: () => act('pmWatch', [a.id, true], 'On the watch list.') }));
     acts.push(el('button', { class: 'switch', type: 'button', text: 'Snooze to next meeting', onclick: () => { if (!d.snoozeDefault) { fail(new Error('No upcoming meeting on the tracker. Use the date picker on a Can’t card, or add the meeting first.')); return; } act('pmHold', [a.id, 'snooze', d.snoozeDefault], 'Snoozed. It comes back in Current after the next meeting.'); } }));
     if (a.nudging || a.watching) acts.push(el('button', { class: 'switch', type: 'button', text: 'Return to ' + a.home, onclick: () => act(a.watching ? 'pmWatch' : 'pmNudge', [a.id, false], 'Back in ' + a.home + '. It comes back for a nudge on its due date.') }));
+    acts.push(el('button', { class: 'switch', type: 'button', text: laterOpen[a.id] ? 'Cancel Later' : 'Later…', title: 'Park it in the Later box: off everyone’s list, not counted as done', onclick: () => { laterOpen[a.id] = !laterOpen[a.id]; renderPm(); } }));
+    if (laterOpen[a.id]) acts.push(laterForm(a));
     if (d.pins) acts.push(el('button', { class: 'switch', type: 'button', text: a.pinned ? 'Unpin from their list' : 'Pin to the top of their list', onclick: () => act('pmPin', [a.id, !a.pinned], a.pinned ? 'Unpinned.' : 'Bold and first in their list until they answer.') }));
   }
   if (a.mode === 'invite') {
@@ -1521,7 +1546,7 @@ function pmAskCard(a, d) {
   if (a.bucket === 'backlog' && a.canPromote) {
     acts.push(el('button', { class: 'btn', type: 'button', disabled: a.onAgenda, text: a.onAgenda ? 'On the agenda (nudge ' + a.nudges + ')' : 'Put on the next agenda', onclick: () => { if (busy) return; call('pmPromote', [PM_KEY, a.id], r => { data = r; renderPm(); toast('Added to the next agenda as a nudge.'); }); } }));
   }
-  const holdNote = a.doneBy ? el('span', { class: 'chip done', text: 'Ticked done by ' + a.doneBy }) : a.hold ? el('span', { class: 'chip hold', text: a.hold === 'dropped' ? 'Dropped' : 'Back burner' }) : a.bucket === 'snoozed' ? el('span', { class: 'chip hold', text: 'Snoozed until ' + a.snoozedUntil }) : '';
+  const holdNote = a.doneBy ? el('span', { class: 'chip done', text: 'Ticked done by ' + a.doneBy }) : a.hold ? el('span', { class: 'chip hold', text: a.hold === 'later' ? 'Later' + (a.laterLabel ? ' · ' + a.laterLabel : '') + (a.laterUntil ? ' · look again on ' + dayWordsAg(a.laterUntil) : '') : a.hold === 'dropped' ? 'Dropped' : 'Back burner' }) : a.bucket === 'snoozed' ? el('span', { class: 'chip hold', text: 'Snoozed until ' + a.snoozedUntil }) : '';
   return el('div', { class: 'ask k-' + a.kind + (a.nudging ? ' nudging' : '') + (a.watching ? ' watching' : '') + (a.pinned ? ' pinned' : ''), style: wsStyle(a.section) }, [
     el('div', { class: 'flag', title: KIND_PM[a.kind] || a.kind, 'aria-label': KIND_PM[a.kind] || a.kind }, [kindIcon(a.kind)]),
     a.nudging ? el('span', { class: 'tag', text: 'Nudge' }) : '',
@@ -1538,23 +1563,36 @@ function pmAskCard(a, d) {
   ]);
 }
 
+/** Small form under an ask: a label (optional), a look-again date (optional), then Park it. */
+function laterForm(a) {
+  const dl = el('datalist', { id: 'lbl-' + a.id }, ['Next year', 'Future consideration', 'Not this year'].map(v => el('option', { value: v })));
+  const label = el('input', { type: 'text', list: 'lbl-' + a.id, placeholder: 'Label, e.g. Next year', 'aria-label': 'Label (optional)', maxlength: '60' });
+  const when = el('input', { type: 'date', 'aria-label': 'Look again on (optional)' });
+  const go = el('button', { class: 'btn', type: 'button', text: 'Park it in Later' });
+  go.addEventListener('click', () => { if (busy) return; go.disabled = true; call('pmHold', [PM_KEY, a.id, 'later', when.value || '', label.value.trim()], r => { delete laterOpen[a.id]; data = r; renderPm(); toast('In the Later box. It is off everyone’s list and not counted as done.'); }, e => { go.disabled = false; fail(e); }); });
+  return el('div', { class: 'laterform' }, [dl, label, el('label', { class: 'small' }, ['Look again on ', when]), go]);
+}
 /** The sticky "publish everything ticked" bar. */
 function updateBatch() {
   const bar = document.getElementById('batchbar');
   if (!bar) return;
   const ids = Object.keys(readySet).filter(k => readySet[k] && data.queue.some(q => q.id === k));
+  const nIds = Object.keys(noteReady).filter(k => noteReady[k] && (data.held || []).some(h => h.id === k));
+  const n = ids.length + nIds.length;
   const b = bar.querySelector('button');
-  b.disabled = !ids.length;
-  b.textContent = ids.length ? 'Publish ' + ids.length + ' ready ' + (ids.length === 1 ? 'ask' : 'asks') : 'Tick “Ready” on the asks you have checked';
+  b.disabled = !n;
+  b.textContent = n ? 'Publish ' + n + (n === 1 ? ' line' : ' lines') : 'Tick “Ready” on the lines you have checked';
 }
 function publishReady() {
   if (busy) return;
   const ids = Object.keys(readySet).filter(k => readySet[k] && data.queue.some(q => q.id === k) && collectors[k]);
-  if (!ids.length) return;
+  const nIds = Object.keys(noteReady).filter(k => noteReady[k] && (data.held || []).some(h => h.id === k));
+  if (!ids.length && !nIds.length) return;
   const items = ids.map(id => [id].concat(collectors[id]()));
   const b = document.querySelector('#batchbar button');
-  b.disabled = true; b.textContent = 'Publishing ' + ids.length + '…';
-  call('pmConfirmMany', [PM_KEY, items], r => { ids.forEach(id => { delete readySet[id]; delete collectors[id]; }); data = r; renderPm(); toast('Published ' + ids.length + (ids.length === 1 ? ' ask.' : ' asks.')); },
+  const total = ids.length + nIds.length;
+  b.disabled = true; b.textContent = 'Publishing ' + total + '…';
+  call('pmConfirmMany', [PM_KEY, items, nIds], r => { ids.forEach(id => { delete readySet[id]; delete collectors[id]; }); nIds.forEach(id => { delete noteReady[id]; }); data = r; renderPm(); toast('Published ' + total + (total === 1 ? ' line.' : ' lines.')); },
     e => { updateBatch(); fail(e); });
 }
 
@@ -1611,7 +1649,7 @@ function briefCard(b) {
         kids.push(l);
       }
       kids.push(el('div', { class: 'inline' }, [el('button', { class: 'switch', type: 'button', text: 'Remove this line', onclick: () => { arr.splice(i, 1); redraw(); } }),
-        el('button', { class: 'switch', type: 'button', text: 'Make this an ask', onclick: () => briefAskOpen(b, r) })]));
+        el('button', { class: 'switch', type: 'button', text: 'Make this an ask', onclick: () => briefAskOpen(b, r, arr) })]));
       return el('div', { class: 'bf-row' }, kids);
     });
     return el('div', { class: 'bf-list' }, [el('span', { class: 'lab', text: title })].concat(rows, [
@@ -1647,10 +1685,10 @@ const briefOpen = {};
 /* PM: asks from a briefing (2.13). While reviewing, a PM can add an ask to that meeting, or turn a line into one.
    It goes live at once, because the PM is the one who confirms asks. */
 const briefAskForm = {};
-function briefAskOpen(b, line) {
+function briefAskOpen(b, line, arr) {
   const ws = (data && data.workstreams) || [];
   const topic = line ? String(line[0] || '').trim().toLowerCase() : '';
-  briefAskForm[b.row] = { who: [], text: line ? [line[0], line[1]].map(s => String(s || '').trim()).filter(Boolean).join(': ') : '', by: '', ws: ws.find(w => w.toLowerCase() === topic) || '', kind: 'task' };
+  briefAskForm[b.row] = { who: [], text: line ? [line[0], line[1]].map(s => String(s || '').trim()).filter(Boolean).join(': ') : '', by: '', ws: ws.find(w => w.toLowerCase() === topic) || '', kind: 'task', line: line || null, arr: arr || null, move: !!(line && arr) };
   briefOpen[b.row] = true;
   renderPm();
   setTimeout(() => { const n = document.getElementById('ba-text-' + b.row); if (n) { n.focus(); n.scrollIntoView({ block: 'center' }); } }, 0);
@@ -1671,18 +1709,19 @@ function briefAsks(b) {
   const ws = (data && data.workstreams) || [];
   const wsSel = ws.length ? el('select', { 'aria-label': 'Workstream' }, [el('option', { value: '', text: 'Workstream…' })].concat(ws.map(w => el('option', { value: w, text: w })))) : '';
   if (wsSel) { wsSel.value = f.ws; wsSel.addEventListener('change', () => { f.ws = wsSel.value; }); }
-  const kind = el('select', { 'aria-label': 'Task or ask' }, [el('option', { value: 'task', text: 'Task: they do it' }), el('option', { value: 'ask', text: 'Ask: an invitation' })]);
+  const kind = el('select', { 'aria-label': 'Task or ask' }, [el('option', { value: 'task', text: 'Task: everyone listed does it' }), el('option', { value: 'any', text: 'Task: any one of them is enough' }), el('option', { value: 'ask', text: 'Ask: an invitation' })]);
   kind.value = f.kind; kind.addEventListener('change', () => { f.kind = kind.value; });
   const save = el('button', { class: 'btn', type: 'button', text: 'Add the ask', onclick: () => {
     if (busy) return;
     if (!f.who.length) { toast('Say who it is for.'); return; }
     if (!String(f.text).trim()) { toast('Say what needs to happen.'); return; }
     save.disabled = true; save.textContent = 'Saving…';
-    call('pmBriefingAsk', [PM_KEY, b.row, { who: f.who, text: f.text, by: f.by, workstream: f.ws, kind: f.kind }],
-      r => { briefs = r.briefings || []; delete briefAskForm[b.row]; renderPm(); toast('Added. It is on their briefing now.'); loadPm(); },
+    call('pmBriefingAsk', [PM_KEY, b.row, { who: f.who, text: f.text, by: f.by, workstream: f.ws, kind: f.kind === 'ask' ? 'ask' : 'task', anyone: f.kind === 'any' }],
+      r => { let moved = false; if (f.move && f.arr && f.line) { const i = f.arr.indexOf(f.line); if (i >= 0) { f.arr.splice(i, 1); moved = true; } } briefs = r.briefings || []; delete briefAskForm[b.row]; renderPm(); toast(moved ? 'Added, and the line is moved out of the briefing. Save the briefing to publish that change.' : 'Added. It is on their briefing now.'); loadPm(); },
       e => { save.disabled = false; save.textContent = 'Add the ask'; fail(e); });
   } });
-  kids.push(el('div', { class: 'bf-row' }, [el('span', { class: 'small', text: 'For' }), who.el, text,
+  const mv = f.line ? el('label', { class: 'ready' }, [(() => { const c = el('input', { type: 'checkbox' }); c.checked = f.move; c.addEventListener('change', () => { f.move = c.checked; }); return c; })(), 'Move it: take this line out of the briefing (otherwise it stays as well)']) : '';
+  kids.push(el('div', { class: 'bf-row' }, [el('span', { class: 'small', text: 'For' }), who.el, text, mv,
     el('div', { class: 'inline' }, [by, wsSel, kind]),
     el('div', { class: 'inline' }, [save, el('button', { class: 'switch', type: 'button', text: 'Cancel', onclick: () => { delete briefAskForm[b.row]; renderPm(); } })])]));
   return el('div', { class: 'bf-list' }, kids);
@@ -1719,21 +1758,22 @@ function linksSection() {
     else kids.push(el('div', { class: 'links' }, ls.map(l => el('div', {}, [
       el('a', { class: 'btn ghost', href: l.url, target: '_blank', rel: 'noopener', text: l.label + ' ↗' }), l.note ? el('div', { class: 'small', style: 'margin-top:4px', text: l.note }) : '']))));
     kids.push(el('div', { class: 'acts' }, [el('button', { class: 'btn ghost', type: 'button', 'aria-label': ls.length ? 'Edit links' : 'Add a link', title: ls.length ? 'Edit links' : 'Add a link', onclick: () => {
-      linkDraft = ls.map(l => ({ label: l.label, url: l.url, note: l.note }));
-      if (!linkDraft.length) linkDraft.push({ label: '', url: '', note: '' });
+      linkDraft = ls.map(l => ({ label: l.label, url: l.url, note: l.note, area: l.area || '' }));
+      if (!linkDraft.length) linkDraft.push({ label: '', url: '', note: '', area: '' });
       renderPm();
     } }, [L('pencil', ls.length ? 'Edit links' : 'Add a link')])]));
   } else {
     const d = linkDraft;
     const box = (r, k, ph, type) => { const i = el('input', { value: r[k], placeholder: ph, 'aria-label': ph, type: type || 'text' }); i.addEventListener('input', () => { r[k] = i.value; }); return i; };
     d.forEach((r, i) => kids.push(el('div', { class: 'bf-row' }, [
-      box(r, 'label', 'Name, e.g. Marketing request form'), box(r, 'url', 'https://…', 'url'), box(r, 'note', 'Note (optional)'),
+      box(r, 'label', 'Name, e.g. Marketing request form'), box(r, 'url', 'https://…', 'url'), box(r, 'note', 'Note (optional, not shown on the button)'),
+      hasWs() ? (() => { const s = el('select', { 'aria-label': 'Project area (colours the button)' }, [el('option', { value: '', text: 'No project area' })].concat(data.workstreams.map(w => el('option', { value: w, text: w, selected: r.area === w })))); s.addEventListener('change', () => { r.area = s.value; }); return s; })() : '',
       el('div', { class: 'inline' }, [
         el('button', { class: 'switch', type: 'button', text: 'Remove', onclick: () => { d.splice(i, 1); renderPm(); } }),
         i > 0 ? el('button', { class: 'switch', type: 'button', text: 'Move up', onclick: () => { d.splice(i - 1, 0, d.splice(i, 1)[0]); renderPm(); } }) : '',
       ]),
     ])));
-    kids.push(el('button', { class: 'plus', type: 'button', text: '＋  Add a link', onclick: () => { d.push({ label: '', url: '', note: '' }); renderPm(); } }));
+    kids.push(el('button', { class: 'plus', type: 'button', text: '＋  Add a link', onclick: () => { d.push({ label: '', url: '', note: '', area: '' }); renderPm(); } }));
     const save = el('button', { class: 'btn', type: 'button', text: 'Save links', onclick: () => {
       if (busy) return;
       save.disabled = true; save.textContent = 'Saving…';
@@ -1835,16 +1875,6 @@ function renderPm() {
     kids.push(fc);
   }
 
-  if (d.held && d.held.length) {
-    const hc = el('section', { class: 'card' }, [el('h2', { text: 'Held back from the meeting (' + d.held.length + ')' }), el('p', { class: 'small', style: 'margin:0', text: 'Notes written on open tasks. If a note means an ask should change, edit the ask below, then tick Checked.' })]);
-    d.held.forEach(x => {
-      const dn = x.askId && !x.done ? pmDoneBtn(x.askId, 'btn', () => call('pmClearNote', [PM_KEY, x.id], r => { data = r; renderPm(); toast('Marked done, and the note is checked.'); }, e => { renderPm(); fail(e); })) : '';
-      const b = el('button', { class: 'btn ghost', type: 'button', text: 'Checked' });
-      b.addEventListener('click', () => { if (busy) return; b.disabled = true; call('pmClearNote', [PM_KEY, x.id], r => { data = r; renderPm(); }, e => { b.disabled = false; fail(e); }); });
-      hc.append(el('div', { class: 'q' }, [el('div', { class: 'small', text: x.meeting + ' meeting · note by ' + x.by + ' · ask for ' + x.forText }), el('div', { text: x.ask }), el('div', { class: 'check', text: x.note }), el('div', { class: 'inline' }, [dn, b])]));
-    });
-    kids.push(hc);
-  }
   if (d.queries.length) {
     const qc = el('section', { class: 'card' }, [el('h2', { text: '“Unsure?” to check (' + d.queries.length + ')' }),
       el('p', { class: 'small', style: 'margin:0', text: 'A member does not understand the task, or thinks it is not for them. Reply (or edit the ask) and send it back, or take them off it.' })]);
@@ -1950,14 +1980,18 @@ function renderPm() {
   // To review: nudges first (outlined), then asks to check. Tick "Ready" on each checked ask, then publish the lot in one go.
   const nudged = sortList(d.list.filter(a => a.nudging && a.bucket !== 'done'), d);
   const heldKids = [];
-  if (!d.queue.length && !nudged.length) heldKids.push(el('p', { class: 'none', style: 'margin:0', text: 'Nothing to review. New asks and nudges show up here.' }));
+  if (!d.queue.length && !nudged.length && !(d.held || []).length && !d.list.some(a => a.bucket === 'later' && a.laterDue)) heldKids.push(el('p', { class: 'none', style: 'margin:0', text: 'Nothing to review. New asks and nudges show up here.' }));
   nudged.forEach(a => heldKids.push(pmAskCard(a, d)));
   d.queue.forEach(x => heldKids.push(el('div', { class: 'ask k-' + x.kind, style: wsStyle(x.section) }, [
     el('div', { class: 'flag', title: (x.live ? 'Live, not yet checked' : 'Held back') + ' · ' + (KIND_PM[x.kind] || ''), 'aria-label': (x.live ? 'Live, not yet checked' : 'Held back') + ' · ' + (KIND_PM[x.kind] || '') }, [x.live ? 'Live, check ' : 'Held back ', kindIcon(x.kind)]),
     pmEditCard(x, d, { ready: true, dropLabel: 'Remove it' }),
   ])));
-  kids.push(foldSection('held', 'To review', d.queue.length + nudged.length, heldKids, (d.queue.length ? 'Asks held back, and asks that went live without a review tick. Correct anything that needs it and tick “Ready”, then press the button at the bottom once. ' : '') + (nudged.length ? 'Outlined cards are nudges: due soon or still waiting. Edit one, pin it to the top of their list, or reach out privately. Then move it to the watch list, or return it to where it came from.' : '')));
-  if (d.queue.length) kids.push(el('div', { class: 'batch', id: 'batchbar' }, [el('button', { class: 'btn', type: 'button', onclick: publishReady })]));
+  d.list.filter(a => a.bucket === 'later' && a.laterDue).forEach(a => heldKids.push(el('div', { class: 'ask nudging' }, [el('div', { class: 'ask-meta', style: 'font-weight:700', text: 'Time to look at this again: parked for later' + (a.laterLabel ? ' (' + a.laterLabel + ')' : '') + '.' }), pmAskCard(a, d)])));
+  (d.held || []).forEach(x => heldKids.push(heldCard(x)));
+  kids.push(foldSection('held', 'To review', d.queue.length + nudged.length + (d.held || []).length + d.list.filter(a => a.bucket === 'later' && a.laterDue).length, heldKids,
+    'Everything from the meeting is here. ' + ((d.held || []).length ? 'A note on an open task has two buttons: tick Ready when you have read it (the task stays open), or press “Mark done” to close the task (you can undo it here). Then press the button at the bottom once. ' : '') + (d.queue.length ? 'Asks held back, and asks that went live without a review tick. Correct anything that needs it and tick “Ready”, then press the button at the bottom once. ' : '') + (nudged.length ? 'Outlined cards are nudges: due soon or still waiting. Edit one, pin it to the top of their list, or reach out privately. Then move it to the watch list, or return it to where it came from.' : '')));
+  if (d.queue.length || (d.held || []).length) kids.push(el('div', { class: 'batch', id: 'batchbar' }, [el('button', { class: 'btn', type: 'button', onclick: publishReady }),
+    el('button', { class: 'switch', type: 'button', text: 'Tick all as ready', onclick: () => { d.queue.forEach(q => { readySet[q.id] = true; }); (d.held || []).forEach(h => { noteReady[h.id] = true; }); renderPm(); } })]));
 
   if (d.cants.length) {
     const cc = el('section', { class: 'card' }, [el('h2', { text: t('pm_cants_h') + ' (' + d.cants.length + ')' }),
@@ -1986,7 +2020,7 @@ function renderPm() {
   }
 
   const by = b => sortList(d.list.filter(a => a.bucket === b), d);
-  const cur = by('current'), back = by('backlog'), dn = by('done'), snz = by('snoozed'), wat = by('watch');
+  const cur = by('current'), back = by('backlog'), dn = by('done'), snz = by('snoozed'), wat = by('watch'), lat = by('later');
   const none = txt => el('p', { class: 'none', style: 'margin:0', text: txt });
   kids.push(foldSection('watch', 'Watch list', wat.length, wat.length ? wat.map(a => pmAskCard(a, d)) : [none('Nothing on the watch list.')],
     'Nudges you have looked at and are keeping an eye on. They stay here until they are done, or until you return them to Current or Backlog.'));
@@ -1999,6 +2033,7 @@ function renderPm() {
   kids.push(foldSection('snoozed', 'Snoozed', snz.length, snz.length ? snz.map(a => pmAskCard(a, d)) : [none('Nothing snoozed.')], 'Delayed on purpose: overdue asks, “Can’t” answers, anything you chose to put off. Hidden from the member and from your other lists until the date shown, then it comes back into Current for that meeting cycle.'));
 
 
+  kids.push(foldSection('later', 'Later', lat.length, lat.length ? lat.map(a => pmAskCard(a, d)) : [none('Nothing parked for later.')], 'Asks you have set aside on purpose (for example “Next year”). They are off everyone’s list and the dashboard and are not counted as done. “Bring it back” puts one straight back. When its look-again date arrives it shows in To review.'));
   kids.push(el('section', { class: 'card' }, [el('h2', { text: 'Opener for the next meeting' }), el('pre', { class: 'copy', text: d.opener })]));
   kids.push(el('section', { class: 'inline' }, [
     el('a', { class: 'btn ghost', href: memberUrl(), text: 'Member briefing' }),
@@ -2012,6 +2047,7 @@ function renderPm() {
 
 /* ------------------------------------------------ meeting agenda (optional/Agenda.gs) */
 let ag = null, agPoll = null, agPreview = false, agPubArmed = false, agResult = null, agVer = 0, agFocus = '';
+const agCloseOpen = {}, agHandOpen = {}, agQuick = {};
 const agDirty = {}, agDirtyN = {}, agTO = {}, agGone = {}, agAskOpen = {}, agMin = {}, agTasks = {}, agNoteOpen = {}, agBackup = {}, agLinkEd = {};
 let agCol = {};
 try { agCol = JSON.parse(localStorage.getItem(PFX + 'AgCol') || '{}') || {}; } catch (e) {}
@@ -2048,9 +2084,10 @@ const agRO = () => ag.state === 'published';
 const agIsPm = () => ag.pm && !agPreview;
 /** Runs this meeting: the PM on the main meeting; on a sub-meeting, whoever started it or a PM. */
 const agLead = () => ag.sub ? !!ag.lead && !agPreview : agIsPm();
+const agCanHold = () => ag.sub ? agLead() : (agIsPm() || (!!ag.chairMe && !agPreview));
 const agUnits = () => ag.blocks || ag.groups;   // groups, or workstreams when AGENDA_BLOCKS = workstreams
 const agBlocksList = () => ag.sub ? ['open', 'sub'] : ['open', 'proj'].concat(agUnits(), ['park']);
-const agBlockName = id => id === 'meet' ? 'Meeting dates and chairs' : id === 'subs' ? 'Sub-meetings' : id === 'sub' ? (ag.sub ? ag.sub.name : 'Discussion') : id === 'open' ? 'Opening' : id === 'proj' ? 'Project update' : id === 'park' ? 'Doesn’t have a place yet' : id;
+const agBlockName = id => id === 'meet' ? 'Meeting dates and chairs' : id === 'subs' ? 'Sub-meetings' : id === 'sub' ? (ag.sub ? ag.sub.name : 'Discussion') : id === 'open' ? 'Opening' : id === 'proj' ? 'Project update' : id === 'park' ? 'Other business / FYI' : id;
 function agShort(u) { try { return new URL(u).hostname.replace(/^www\./, ''); } catch (e) { return String(u).slice(0, 24); } }
 function agNewId() { const b = new Uint8Array(4); (window.crypto || {}).getRandomValues ? crypto.getRandomValues(b) : b.forEach((_, i) => { b[i] = Math.floor(Math.random() * 256); }); return 'G' + Array.from(b).map(x => x.toString(16).padStart(2, '0')).join(''); }
 function agWhereFor(block, cur) {
@@ -2076,6 +2113,14 @@ function agEdit(id, field, value, now) {
     agOp({ t: 'set', id: id, f: f }, clear, e => { clear(); toast((e && e.message) || 'Could not save that.'); });
   };
   if (now) send(); else { agTO[key] = setTimeout(send, 700); agStatus(); }
+}
+/** Flags on an open task (decision, key date, its date): saved with the task's note row. */
+function agNoteFlag(askId, patch) {
+  ag.noteFlags = ag.noteFlags || {};
+  const cur = ag.noteFlags[askId] = Object.assign({ outcome: false, keyDate: false, date: '' }, ag.noteFlags[askId], patch);
+  if (ag.notes[askId] === undefined) ag.notes[askId] = '';
+  agOp({ t: 'note', askId: askId, flags: patch }, () => {}, e => toast((e && e.message) || 'Could not save that.'));
+  return cur;
 }
 function agNoteEdit(askId, text) {
   ag.notes[askId] = text;
@@ -2165,8 +2210,14 @@ function agKeyDateCtl(it) {
 }
 function dayWordsAg(iso) { const d = new Date(iso + 'T12:00:00'); return isNaN(d) ? iso : d.toLocaleDateString('en-NZ', { weekday: 'short', day: 'numeric', month: 'short' }); }
 function agItemRow(it) {
-  const flags = el('div', { class: 'agflags' }, [agFlag('Decision / outcome?', it.outcome, v => { agEdit(it.id, 'outcome', v, true); renderAgenda(); }, 'Goes under "Where we landed" in the minutes and the briefing')].concat(agKeyDateCtl(it)));
-  return el('div', { class: 'agr agitem' + (it.outcome ? ' agoutcome' : '') }, [agCell(it, 'text', 'ag-t-' + it.id, 'Type anything…'), agLinkCtl(it)].concat(agRO() ? [] : agArrows(it).concat([agMini('×', 'Delete this item', () => agDel(it.id))]), [flags]));
+  if (it.proposed && ag.pm) {
+    return el('div', { class: 'agr agitem agproposed' }, [agCell(it, 'text', 'ag-t-' + it.id, 'Type anything…'), el('span', { class: 'agtag', text: 'Proposed by ' + ((ag.people.find(p => p.name === it.from) || { display: it.from || 'a member' }).display) + ': review' }),
+      agBtn('Keep', () => { agEdit(it.id, 'proposed', false, true); renderAgenda(); }, 'sm'), agMini('×', 'Remove this item', () => agDel(it.id))]);
+  }
+  const flags = el('div', { class: 'agflags' }, [agFlag('Decision / outcome?', it.outcome, v => { agEdit(it.id, 'outcome', v, true); renderAgenda(); }, 'Goes under "Where we landed" in the minutes and the briefing')].concat(agKeyDateCtl(it), [agFlag('FYI / news?', it.fyi, v => { agEdit(it.id, 'fyi', v, true); renderAgenda(); }, 'Goes under News in the minutes')]));
+  const on = (it.outcomeNote || (it.outcome && !agRO()));
+  const nb = on ? agCell(it, 'outcomeNote', 'ag-o-' + it.id, 'Outcome / note: add what was decided here, it joins this line') : '';
+  return el('div', { class: 'agr agitem' + (it.outcome ? ' agoutcome' : '') }, [agCell(it, 'text', 'ag-t-' + it.id, 'Type anything…'), agLinkCtl(it)].concat(agRO() ? [] : agArrows(it).concat([agMini('×', 'Delete this item', () => agDel(it.id))]), [nb, flags]));
 }
 function agLineRow(it) {
   const pm = agIsPm() && !agRO();
@@ -2176,13 +2227,30 @@ function agLineRow(it) {
 }
 
 /** PM: tick an open task done from the agenda. It asks first, because undoing it is done from the PM view. */
-function agDoneTask(t) {
-  if (!window.confirm('Mark this task done for everyone on it?\n\n' + t.text + '\n\n(You can undo it in the Done box on your PM view.)')) return;
+function agDoneTask(t, reason) {
+  delete agCloseOpen[t.id];
   const before = ag.tasks.slice();
   ag.tasks = ag.tasks.filter(x => x.id !== t.id);
   ag.done[t.block] = (ag.done[t.block] || 0) + 1;
-  agOp({ t: 'done', askId: t.id }, () => toast('Marked done.'), e => { ag.tasks = before; ag.done[t.block] -= 1; renderAgenda(); toast((e && e.message) || 'Could not mark that done.'); });
+  agOp({ t: 'done', askId: t.id, reason: reason || '' }, () => toast('Marked done. Undo is in the Done box on your PM view.'), e => { ag.tasks = before; ag.done[t.block] -= 1; renderAgenda(); toast((e && e.message) || 'Could not mark that done.'); });
   renderAgenda();
+}
+/** The one-tap status row on an open task: Done (with a reason), Still open, Hand over. */
+function agTaskStatus(t) {
+  return [agBtn('✓ Done', () => { agCloseOpen[t.id] = !agCloseOpen[t.id]; delete agHandOpen[t.id]; renderAgenda(); }, 'sm'),
+    agBtn('Still open', () => { if (!String(ag.notes[t.id] || '').trim()) agNoteEdit(t.id, 'Still open: no update.'); agNoteOpen[t.id] = true; renderAgenda(); }, 'sm'),
+    agBtn('Hand over', () => { agHandOpen[t.id] = !agHandOpen[t.id]; delete agCloseOpen[t.id]; renderAgenda(); }, 'sm')];
+}
+function agCloseForm(t) {
+  const sel = el('select', { 'aria-label': 'Why it is closed' }, ['Done and confirmed', 'Repeat of another task', 'No longer needed', 'Handed over', 'Other'].map(x => el('option', { value: x, text: x })));
+  const more = el('input', { type: 'text', placeholder: 'Who confirmed it, or which task (optional)', 'aria-label': 'Details', maxlength: '120' });
+  return el('div', { class: 'agflags' }, [el('span', { class: 'small', text: 'Close it for everyone on it:' }), sel, more,
+    agBtn('Close it', () => agDoneTask(t, sel.value + (more.value.trim() ? ' (' + more.value.trim() + ')' : '')), 'sm pri'), agBtn('Cancel', () => { delete agCloseOpen[t.id]; renderAgenda(); }, 'sm')]);
+}
+function agHandForm(t) {
+  const sel = el('select', { 'aria-label': 'Hand it to' }, ag.people.map(p => el('option', { value: p.name, text: p.display })));
+  return el('div', { class: 'agflags' }, [el('span', { class: 'small', text: 'Hand it to:' }), sel,
+    agBtn('Hand over', () => { const w = sel.value; delete agHandOpen[t.id]; agOp({ t: 'handover', askId: t.id, who: w }, r => { t.who = (r && r.who) || w; renderAgenda(); toast('Handed over.'); }, e => toast((e && e.message) || 'Could not hand it over.')); renderAgenda(); }, 'sm pri'), agBtn('Cancel', () => { delete agHandOpen[t.id]; renderAgenda(); }, 'sm')]);
 }
 /* ---- tasks that come from the tracker (read-only) with notes */
 function agHideTask(id, hidden) {
@@ -2201,9 +2269,19 @@ function agTasksRow(block, label) {
   if (open) ts.forEach(t => {
     const note = ag.notes[t.id] || '', showNote = agNoteOpen[t.id] || !!note;
     const kids = [el('div', { class: 'agtask' + (t.hidden ? ' agdim' : '') }, [el('span', { class: 'agtasktext' }, [t.text + ' ', el('span', { class: 'small', text: '· ' + t.who })]), t.hidden ? el('span', { class: 'agtag', text: 'hidden in agenda' }) : '', note ? el('span', { class: 'agtag', text: 'note held for PM' }) : '',
-      pm && !agRO() ? agBtn('✓ Done', () => agDoneTask(t), 'sm') : '',
+      pm && !agRO() ? agTaskStatus(t) : '',
       agRO() ? '' : agBtn(showNote ? 'Hide note' : 'Add note', () => { agNoteOpen[t.id] = !showNote; renderAgenda(); }, 'sm'),
       pm && !agRO() && !ag.sub ? agBtn(t.hidden ? 'Show in agenda' : 'Hide from agenda', () => agHideTask(t.id, !t.hidden), 'sm') : ''])];
+    if (agCloseOpen[t.id] && pm && !agRO()) kids.push(agCloseForm(t));
+    if (agHandOpen[t.id] && pm && !agRO()) kids.push(agHandForm(t));
+    const nf = (ag.noteFlags || {})[t.id] || {};
+    if (!agRO() || nf.outcome || nf.keyDate) {
+      const fl = [agFlag('Decision / outcome?', nf.outcome, v => { agNoteFlag(t.id, { outcome: v }); renderAgenda(); }, 'Goes under "Where we landed" in the minutes and the briefing')];
+      fl.push(agFlag('Key date?', nf.keyDate, v => { agNoteFlag(t.id, v && !nf.date && t.by ? { keyDate: true, date: t.by } : { keyDate: v }); renderAgenda(); }, 'Goes under the key dates. It uses the date below, or the task\'s own by-when date.'));
+      if (nf.keyDate && !agRO()) { const di = el('input', { type: 'date', class: 'agdate', 'aria-label': 'Key date', value: nf.date || t.by || '' }); di.addEventListener('input', () => agNoteFlag(t.id, { date: di.value })); fl.push(di); }
+      else if (nf.keyDate) fl.push(el('span', { class: 'agtag agflagon', text: dayWordsAg(nf.date || t.by) }));
+      kids.push(el('div', { class: 'agflags' }, fl));
+    }
     if (showNote) {
       const ta = el('textarea', { class: 'agnote', rows: '2', placeholder: 'A note for the PM. It stays here until the meeting is published.', 'aria-label': 'Note on ' + t.text, readonly: agRO() });
       ta.value = note;
@@ -2227,8 +2305,9 @@ function agAskCard(it) {
   }, 'sm'), agBtn('Delete', () => agDel(it.id), 'sm dng')])));
   return el('div', { class: 'agask' }, [head, min ? '' : el('div', { class: 'agaskbody' }, [
     el('div', { text: it.text }),
-    el('div', { class: 'small', text: (it.from ? 'from ' + (ag.people.find(p => p.name === it.from) || { display: it.from }).display : '') + (it.by ? ' · by ' + it.by : '') + (it.keyDate ? ' · key date' : '') }),
+    el('div', { class: 'small', text: (it.from ? 'from ' + (ag.people.find(p => p.name === it.from) || { display: it.from }).display : '') + (it.by ? ' · by ' + it.by : '') + (it.keyDate ? ' · key date' : '') + (it.anyone ? ' · any one of them' : '') }),
     it.link ? agLinkCtl(it) : '',
+    el('div', { class: 'agflags' }, [agFlag('Decision / outcome?', it.outcome, v => { agEdit(it.id, 'outcome', v, true); renderAgenda(); }, 'Goes under "Where we landed" too')].concat(agKeyDateCtl(it))),
   ])]);
 }
 function agAskForm(it) {
@@ -2279,6 +2358,11 @@ function agAskForm(it) {
   return el('div', { class: 'agask agform' }, [
     el('b', { text: 'Add ask' }),
     el('div', { class: 'grid2' }, [fld('From', from), fld('Type', el('div', {}, [el('div', { class: 'toggle', role: 'group', 'aria-label': 'Type' }, [bT, bA]), help]))]),
+    (() => {
+      const b1 = el('button', { type: 'button', text: 'Everyone listed', 'aria-pressed': String(!it.anyone), onclick: () => { agEdit(it.id, 'anyone', false, true); renderAgenda(); } });
+      const b2 = el('button', { type: 'button', text: 'Any one of them', 'aria-pressed': String(!!it.anyone), onclick: () => { agEdit(it.id, 'anyone', true, true); renderAgenda(); } });
+      return fld('Who needs to do it', el('div', {}, [el('div', { class: 'toggle', role: 'group', 'aria-label': 'Who needs to do it' }, [b1, b2]), el('span', { class: 'small', text: it.anyone ? 'It is done when one of them has done it.' : 'Each person listed has to tick it.' })]));
+    })(),
     fld('To', owners.el), fld('The ask', text),
     el('div', { class: 'grid2' }, [fld('Where it lives', where), fld('By when', el('div', { class: 'agflags' }, [by, keyTick]))]),
     fld('Link', link), err,
@@ -2356,8 +2440,36 @@ function agBody(id) {
   const mine = ag.items.filter(x => x.block === id && x.kind !== 'line');
   mine.filter(x => x.kind === 'item').forEach(x => k.push(agItemRow(x)));
   mine.filter(x => x.kind === 'ask').forEach(x => k.push(x.ready && !agAskOpen[x.id] ? agAskCard(x) : agAskForm(x)));
+  if (!agRO() && id !== 'open') k.push(agQuickAsk(id));
   if (!agRO()) k.push(el('div', { class: 'agbtns' }, [agBtn('+ Add item', () => agAdd(id, 'item')), agBtn('+ Add ask', () => agAdd(id, 'ask'))]));
   return k;
+}
+/** Quick action capture: a sentence, who, a date chip, one tap. The long form is still there under + Add ask. */
+function agChipDate(kind) {
+  const d = new Date(); const iso = x => x.getFullYear() + '-' + String(x.getMonth() + 1).padStart(2, '0') + '-' + String(x.getDate()).padStart(2, '0');
+  if (kind === 'today') return iso(d);
+  if (kind === 'week') { const x = new Date(d); x.setDate(x.getDate() + ((5 - x.getDay() + 7) % 7)); return iso(x); }
+  if (kind === 'next') return ag.nextIso || '';
+  if (kind === 'ny') return (d.getMonth() >= 6 ? d.getFullYear() + 1 : d.getFullYear()) + '-01-15';
+  return '';
+}
+function agQuickAsk(block) {
+  const q = agQuick[block] || (agQuick[block] = { text: '', to: (ag.people.some(p => p.name === ag.me) ? ag.me : ''), by: '' });
+  const text = el('input', { type: 'text', class: 'agcell', placeholder: 'Quick ask: one sentence…', 'aria-label': 'Quick ask', maxlength: '300' }); text.value = q.text;
+  text.addEventListener('input', () => { q.text = text.value; });
+  const who = el('select', { 'aria-label': 'For' }, [el('option', { value: '', text: 'For…' })].concat(ag.people.map(p => el('option', { value: p.name, text: p.display })))); who.value = q.to;
+  who.addEventListener('change', () => { q.to = who.value; });
+  const chip = (label, kind) => { const v = agChipDate(kind); return el('button', { type: 'button', class: 'agchip', 'aria-pressed': String(!!v && q.by === v), disabled: !v, text: label, onclick: () => { q.by = q.by === v ? '' : v; renderAgenda(); } }); };
+  const add = agBtn('Add', () => {
+    if (!q.text.trim() || !q.to) { toast('Write the sentence and pick who it is for.'); return; }
+    const id = agNewId();
+    const it = { id: id, block: block, kind: 'ask', text: q.text.trim(), link: '', label: '', hidden: false, from: ag.me, to: q.to, where: agWhereFor(block, ''), by: q.by, askKind: 'task', ready: true, outcome: false, keyDate: false, anyone: false, _new: true };
+    ag.items.push(it);
+    agOp({ t: 'add', id: id, block: block, kind: 'ask' }, () => { it._new = false; }, e => { ag.items = ag.items.filter(x => x.id !== id); renderAgenda(); toast((e && e.message) || 'Could not add that.'); });
+    agOp({ t: 'set', id: id, f: { text: it.text, to: it.to, by: it.by, kind: 'task', ready: true } }, () => {}, e => { toast((e && e.message) || 'Could not save that.'); });
+    delete agQuick[block]; renderAgenda();
+  }, 'sm pri');
+  return el('div', { class: 'agr agquick' }, [text, who, el('div', { class: 'agchips' }, [chip('Today', 'today'), chip('This week', 'week'), chip('Next meeting', 'next'), chip('After new year', 'ny')]), add]);
 }
 const agDisplay = n => ((ag.people || []).find(p => p.name === n) || { display: n }).display || n;
 
@@ -2426,6 +2538,27 @@ function agBarText() {
   const outs = ag.items.filter(x => x.kind === 'item' && x.outcome && String(x.text || '').trim()).length;
   return ready + ' ask' + (ready === 1 ? '' : 's') + ', ' + outs + ' outcome' + (outs === 1 ? '' : 's') + ' and ' + notes + ' note' + (notes === 1 ? '' : 's') + ' ready' + (left ? ' · ' + left + ' unfinished ask' + (left === 1 ? '' : 's') + ' (left out)' : '');
 }
+function agHold() {
+  if (agBusy()) { toast('Still saving. Try again in a moment.'); return; }
+  call('agendaHold', [PM_KEY, AG_SUB, getMe()], r => { agPubArmed = false; ag.state = 'held'; toast('Closed and held. Nothing is published yet' + (ag.pm ? '.' : ': the PM will check it.')); loadAgenda(); },
+    e => { agPubArmed = false; fail(e); renderAgenda(); });
+}
+/** The PM's desk for a closed-and-held meeting: what will be published, a preview of the minutes, and the one Publish button. */
+function agReviewCard() {
+  const p = ag.preview || { outcomes: [], discussion: [], actions: [], keyDates: [], notes: [] };
+  const asks = ag.items.filter(x => x.kind === 'ask'), left = asks.filter(x => !x.ready).length;
+  const sec = (title, rows) => rows.length ? [el('h3', { text: title + ' (' + rows.length + ')' }), el('ul', { class: 'gist' }, rows.map(r => el('li', {}, [r[0] ? el('span', { class: 'k', text: r[0] }) : '', el('span', { class: 'v', text: r[1] })])))] : [];
+  const go = agBtn(agPubArmed ? 'Tap again to publish' : 'Publish for everyone', () => { if (!agPubArmed) { if (agBusy()) { toast('Still saving. Try again in a moment.'); return; } agPubArmed = true; renderAgenda(); } else agPublish(); }, 'pri');
+  return el('section', { class: 'card agreview' }, [el('h2', { text: 'Check it, then publish' }),
+    el('p', { class: 'small', style: 'margin:0', text: 'Closed and held: members cannot see any of this yet. Read through below and change anything that needs it (items, asks, notes on open tasks, decisions and key dates), then publish once. Asks go straight to people, and the briefing and minutes are made.' }),
+    el('p', { style: 'margin:0;font-weight:700', text: agBarText() }),
+    el('p', { class: 'small', style: 'margin:0', text: 'Edit here, not in the Google Doc: publishing writes the minutes section of the Doc afresh and replaces anything typed into that section.' }),
+    left ? el('p', { class: 'check', style: 'margin:0', text: left + ' unfinished ask' + (left === 1 ? '' : 's') + ' will be left out. Open the ask and press Ready to include it.' }) : ''].concat(
+    [el('h3', { text: 'What the minutes will say' })],
+    sec('Decisions and outcomes', p.outcomes.map(x => [x.sec, x.text])), sec('Discussion', p.discussion.map(x => [x.sec, x.text])),
+    sec('Actions that will go live', p.actions.map(x => [x.to, x.text + (x.by ? ' (by ' + dayWordsAg(x.by) + ')' : '')])), sec('Key dates', p.keyDates.map(x => [x.label, x.text])), sec('Notes on open tasks', p.notes.map(x => [x.by, x.task + ': ' + x.note])),
+    [el('div', { class: 'acts' }, [go, agPubArmed ? agBtn('Not yet', () => { agPubArmed = false; renderAgenda(); }) : '', agBtn('Reopen for the team', () => agSetState('shared'))])]));
+}
 function agPublish() {
   if (agBusy()) { toast('Still saving. Try again in a moment.'); return; }
   call('agendaPublish', [PM_KEY, AG_SUB, getMe()], r => { agResult = r; agPubArmed = false; ag.state = 'published'; ag.ownMinutes = r.minutes || ag.ownMinutes; renderAgenda(); },
@@ -2435,8 +2568,9 @@ function agPublish() {
 function agDoneText(r) {
   const s = n => (n === 1 ? '' : 's');
   const queue = ag.pm ? 'your queue' : 'the PM to confirm';
-  const out = ['Closed. ', r.asks + ' ask' + s(r.asks) + ' sent to ' + queue + ', ', r.notes + ' note' + s(r.notes) + ' held back for the PM',
-    r.left ? ', ' + r.left + ' unfinished ask' + s(r.left) + ' left out' : '', '. '];
+  const out = ag.sub ? ['Closed. ', r.asks + ' ask' + s(r.asks) + ' sent to ' + queue + ', ', r.notes + ' note' + s(r.notes) + ' held back for the PM'] : ['Published. ', r.asks + ' ask' + s(r.asks) + ' ' + (r.asks === 1 ? 'is' : 'are') + ' now on people’s lists, ', r.notes + ' note' + s(r.notes) + ' on open tasks included'];
+  out.push(
+    r.left ? ', ' + r.left + ' unfinished ask' + s(r.left) + ' left out' : '', '. ');
   if (r.briefing) out.push((ag.sub ? 'Its minutes are listed under “Sub-group meetings” on everyone’s briefing' : 'The briefing now shows these minutes') + ' (' + r.outcomes + ' outcome' + s(r.outcomes) + ', ' + r.keyDates + ' key date' + s(r.keyDates) + '). ');
   if (r.minutes) out.push(el('a', { href: r.minutes, target: '_blank', rel: 'noopener', text: 'Minutes Doc ↗' }));
   if (r.minutesNote) out.push(' ' + r.minutesNote);
@@ -2447,13 +2581,14 @@ function renderAgenda() {
   const kids = [];
   if (MODE !== 'pm') kids.push(navBar());
   const pm = agIsPm(), lead = agLead(), draft = ag.state === 'draft';
-  const state = ag.state === 'published' ? 'Closed, minutes made' : draft ? (ag.pm ? 'Draft: only you can see this' : 'Not open yet') : 'Open: everyone can add and edit';
+  const state = ag.state === 'published' ? 'Closed, minutes made' : ag.state === 'held' ? 'Closed and held: not published yet' : draft ? (ag.pm ? 'Draft: only you can see this' : 'Not open yet') : 'Open: everyone can add and edit';
   kids.push(el('header', {}, [el('div', { class: 'eyebrow', text: ORG + (ag.sub ? ' · sub-meeting' : ' · meeting agenda') }), el('h1', {}, ag.sub ? [ag.sub.name + ' ', el('em', { text: 'sub-meeting' })] : ['Meeting ', el('em', { text: 'agenda' })]),
     el('p', { class: 'small', style: 'margin:8px 0 0', text: ag.meetingLabel + ' · ' + state })]));
   const top = [];
   if (ag.sub) top.push(agBtn('← Main meeting agenda', () => agGo('')));
   if (ag.pm && !ag.sub) top.push(agBtn(agPreview ? 'Back to PM view' : 'Preview as member', () => { agPreview = !agPreview; renderAgenda(); }));
-  if (lead && ag.state === 'published') top.push(agBtn('Reopen for editing', () => agSetState('shared'), 'pri'));
+  if (pm && !ag.sub && ag.state === 'shared') top.push(agBtn('Note-taker link', () => { location.href = pmUrl(); }, '', { title: 'Someone else taking the notes? Make them a stand-in link (agenda only) in the PM view, under “Stand-in for a meeting”.' }));
+  if (lead && (ag.state === 'published' || ag.state === 'held')) top.push(agBtn('Reopen for editing', () => { if (ag.state === 'published' && !window.confirm('Reopen for editing?\n\nWhen you close it again, the minutes section of the Google Doc is written afresh, so anything typed into that section of the Doc is lost. Edit here instead.')) return; agSetState('shared'); }, 'pri'));
   else if (pm && !ag.sub) top.push(agBtn(draft ? 'Share with the team' : 'Back to draft', () => agSetState(draft ? 'shared' : 'draft'), draft ? 'pri' : ''));
   else if (lead && ag.sub) top.push(agBtn(agSubDelArmed ? 'Tap again to remove it' : 'Remove this sub-meeting', () => {
     if (!agSubDelArmed) { agSubDelArmed = true; renderAgenda(); return; }
@@ -2462,30 +2597,69 @@ function renderAgenda() {
   if (top.length || ag.items) top.push(el('span', { class: 'small', id: 'ag-save', text: agBusy() ? 'Saving…' : 'All saved' }));
   kids.push(el('div', { class: 'agtop' }, top));
   if (!ag.sub) kids.push(agBlock('subs'));   // sub-meetings: open to every member, even while the main agenda is a draft
+  if (ag.closed) {   // members: the old agenda is gone; add for the next meeting, read past briefings
+    if (ag.held) kids.push(el('div', { class: 'agdone' }, ['The meeting is closed. The PM is checking it before it is published. ', ag.chairMe ? agBtn('Reopen it (I need to change something)', () => { agOp({ t: 'state', v: 'shared' }, () => { loadAgenda(); }, e => toast((e && e.message) || 'Could not reopen it.')); }, 'sm') : '']));
+    kids.push(agNextCard());
+    if (ag.ownMinutes) kids.push(el('p', { class: 'small', style: 'margin:0' }, ['This meeting is closed. ', el('a', { href: ag.ownMinutes, target: '_blank', rel: 'noopener', text: 'Its minutes ↗' })]));
+    kids.push(agPastCard());
+    app.replaceChildren(...kids);
+    return;
+  }
   if (!ag.items) {
     kids.push(el('section', { class: 'card' }, [el('h2', { text: 'The agenda isn’t open yet' }), el('p', { class: 'muted', style: 'margin:0', text: 'You’ll be able to add to it once the PM shares it. This page checks by itself.' })]));
     app.replaceChildren(...kids);
     if (agFocus) { const n = document.getElementById(agFocus); agFocus = ''; if (n) n.focus(); }
     return;
   }
+  if (ag.state === 'published' && !ag.sub) kids.push(agNextCard());
   if (ag.state === 'published') {
     const r = agResult;
     kids.push(el('div', { class: 'agdone' }, r && lead ? agDoneText(r) : [ag.sub ? 'This sub-meeting is closed and its minutes are out. ' : 'This meeting is closed and its minutes are out. ',
       ag.ownMinutes ? el('a', { href: ag.ownMinutes, target: '_blank', rel: 'noopener', text: 'Minutes ↗' }) : '']));
   }
+  if (ag.state === 'held' && pm) kids.push(agReviewCard());
   if (pm && ag.trackerOn) kids.push(agBlock('meet'));
   agBlocksList().forEach(id => kids.push(agBlock(id)));
-  if (lead && ag.state === 'shared') {
-    const label = ag.sub ? 'Close the sub-meeting and make its minutes' : 'Publish and close meeting';
-    const go = agBtn(agPubArmed ? 'Tap again to close it' : label, () => { if (!agPubArmed) { if (agBusy()) { toast('Still saving. Try again in a moment.'); return; } agPubArmed = true; renderAgenda(); } else agPublish(); }, 'pri');
+  if (agCanHold() && ag.state === 'shared') {
+    const label = ag.sub ? 'Close the sub-meeting and make its minutes' : 'Close and hold the meeting';
+    const go = agBtn(agPubArmed ? 'Tap again to close it' : label, () => { if (!agPubArmed) { if (agBusy()) { toast('Still saving. Try again in a moment.'); return; } agPubArmed = true; renderAgenda(); } else if (ag.sub) agPublish(); else agHold(); }, 'pri');
     kids.push(el('div', { class: 'batch' }, [el('span', { id: 'ag-bar', text: agBarText() }), go,
-      agPubArmed ? agBtn('Not yet', () => { agPubArmed = false; renderAgenda(); }) : '']));
+      agPubArmed ? agBtn('Not yet', () => { agPubArmed = false; renderAgenda(); }) : '',
+      !ag.sub && pm && !agPubArmed ? agBtn('Publish now (skip the review)', () => { if (agBusy()) { toast('Still saving. Try again in a moment.'); return; } if (window.confirm('Publish now? Asks go live and the briefing and minutes are made, without the review step.')) agPublish(); }) : '',
+      !ag.sub && !agPubArmed ? el('span', { class: 'small', text: 'Close and hold keeps everything private until the PM has read it and published.' }) : '']));
   }
   if (MODE === 'pm') kids.push(el('section', { class: 'inline' }, [el('a', { class: 'btn ghost', href: pmUrl(), text: 'Back to project-manager view' })]));
   app.replaceChildren(...kids);
   if (agFocus) { const n = document.getElementById(agFocus); agFocus = ''; if (n) n.focus(); }
 }
 
+/* ---- closed meeting: add an item for the next meeting (pending for the PM), and past briefings */
+let agNextDraft = { text: '', link: '', block: 'park' };
+function agNextCard() {
+  const units = ag.blocks || ag.groups || [];
+  const text = el('textarea', { rows: '2', placeholder: 'What should we talk about next time?', 'aria-label': 'Item for the next meeting' }); text.value = agNextDraft.text;
+  text.addEventListener('input', () => { agNextDraft.text = text.value; });
+  const link = el('input', { type: 'url', placeholder: 'https://… (optional)', 'aria-label': 'Link' }); link.value = agNextDraft.link;
+  link.addEventListener('input', () => { agNextDraft.link = link.value; });
+  const area = el('select', { 'aria-label': 'Project area' }, units.map(u => el('option', { value: u, text: u })).concat([el('option', { value: 'park', text: 'Not sure' })]));
+  area.value = agNextDraft.block; area.addEventListener('change', () => { agNextDraft.block = area.value; });
+  const send = el('button', { class: 'btn', type: 'button', text: 'Add it' });
+  send.addEventListener('click', () => {
+    if (!agNextDraft.text.trim()) { toast('Write the item first.'); return; }
+    send.disabled = true;
+    const o = { t: 'nextadd', text: agNextDraft.text, link: agNextDraft.link, block: agNextDraft.block };
+    agOp(o, r => { agNextDraft = { text: '', link: '', block: agNextDraft.block }; ag.proposals = (r && r.proposals) || ag.proposals; toast('Added. The PM looks at it before the next agenda opens.'); renderAgenda(); }, e => { send.disabled = false; toast((e && e.message) || 'Could not add that.'); });
+  });
+  const mine = (ag.proposals || []).map(p => el('div', { class: 'agr' }, [el('span', { text: p.text + (ag.pm ? ' · ' + p.by : '') }), p.link ? el('a', { href: p.link, target: '_blank', rel: 'noopener', text: 'Link ↗' }) : '',
+    agBtn('Remove', () => agOp({ t: 'nextdel', id: p.id }, r => { ag.proposals = (r && r.proposals) || []; renderAgenda(); }, e => toast((e && e.message) || 'Could not remove it.')), 'sm')]));
+  return el('section', { class: 'card' }, [el('h2', { text: 'Add an item for the next meeting' }),
+    el('p', { class: 'small', style: 'margin:0', text: (ag.nextLabel ? 'For ' + ag.nextLabel + '. ' : '') + 'It goes to the PM first, who looks at it before the agenda opens.' }),
+    text, el('div', { class: 'grid2' }, [link, area]), el('div', { class: 'acts' }, [send])].concat(mine.length ? [el('h3', { text: ag.pm ? 'Waiting for the next agenda' : 'You have added' })].concat(mine) : []));
+}
+function agPastCard() {
+  const past = ag.past || [];
+  return el('section', {}, [el('h2', { text: 'Past briefings and minutes' })].concat(past.length ? [el('p', { class: 'small', style: 'margin:0 0 6px', text: 'Tap a meeting to open it.' })].concat(past.map(pastFold)) : [el('p', { class: 'none', style: 'margin:0', text: 'No past briefings yet.' })]));
+}
 /* ---- loading and keeping fresh */
 function agMerge(d) {
   if (!ag || !ag.items || !d.items || ag.meeting !== d.meeting) { ag = d; return; }
